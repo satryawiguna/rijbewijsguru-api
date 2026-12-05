@@ -1,0 +1,16 @@
+---
+description: Keep Notion and repository documentation in sync after material changes.
+alwaysApply: false
+---
+
+# Documentation Rules
+
+- Update the Notion workspace after changing behavior, API, schema, security, or architecture.
+- Use **Notion Publishing Guide (AI-010)** as the update protocol.
+- Use stable document codes: `ARCH`, `ADR`, `API`, `UX`, `DB`, `TEST`, `SEC`, `DEL`, `BIZ`, `AI`, `PRD`.
+- Title new subdocuments as `CODE — Title` (for example, `API-003 — Endpoint Catalog`).
+- Add a changelog entry with date, PR, and owner.
+- Update diagrams when relationships or flows change.
+- Do not duplicate content; link to the source of truth.
+- Mark assumptions and stale sections explicitly.
+- Every ADR must have a status and date.

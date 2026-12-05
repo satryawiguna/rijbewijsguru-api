@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Free Trial Subscription Test</title>
+    <script src="https://js.stripe.com/v3/"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f9b0f 0%, #1a7a1a 50%, #2d5a2d 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            padding: 24px 30px;
+            color: white;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .card-header.green { background: linear-gradient(135deg, #0f9b0f, #1a7a1a); }
+        .card-header.blue { background: linear-gradient(135deg, #1976d2, #0d47a1); }
+        .card-header.orange { background: linear-gradient(135deg, #e65100, #bf360c); }
+        .card-header.purple { background: linear-gradient(135deg, #7b1fa2, #4a148c); }
+
+        .card-header small {
+            display: block;
+            opacity: 0.85;
+            font-weight: 400;
+            font-size: 13px;
+            margin-top: 4px;
+        }
+
+        .card-body { padding: 24px 30px; }
+
+        .form-group { margin-bottom: 16px; }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #333;
+            font-size: 13px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #0f9b0f;
+        }
+
+        .stripe-element {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            background: white;
+        }
+
+        .stripe-element.StripeElement--focus { border-color: #0f9b0f; }
+        .stripe-element.StripeElement--invalid { border-color: #dc3545; }
+
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+        button, .btn {
+            display: inline-block;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-align: center;
+        }
+
+        button:hover:not(:disabled), .btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .btn-primary { background: linear-gradient(135deg, #0f9b0f, #1a7a1a); color: white; width: 100%; }
+        .btn-blue { background: linear-gradient(135deg, #1976d2, #0d47a1); color: white; }
+        .btn-orange { background: linear-gradient(135deg, #e65100, #bf360c); color: white; }
+        .btn-red { background: linear-gradient(135deg, #c62828, #b71c1c); color: white; }
+        .btn-purple { background: linear-gradient(135deg, #7b1fa2, #4a148c); color: white; }
+        .btn-gray { background: #757575; color: white; }
+        .btn-sm { padding: 8px 14px; font-size: 12px; }
+
+        .payment-methods {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .pm-btn {
+            padding: 10px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+
+        .pm-btn.active {
+            background: linear-gradient(135deg, #0f9b0f, #1a7a1a);
+            color: white;
+            border-color: #0f9b0f;
+        }
+
+        .payment-section { display: none; }
+        .payment-section.active { display: block; }
+
+        .alert {
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .alert-error { background: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
+        .alert-success { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+        .alert-info { background: #e3f2fd; color: #1565c0; border: 1px solid #90caf9; }
+        .alert-warning { background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; }
+
+        pre {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 14px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 11px;
+            line-height: 1.6;
+            max-height: 400px;
+        }
+
+        .response-box { display: none; margin-top: 16px; }
+        .response-box.active { display: block; }
+
+        .status-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-active { background: #e8f5e9; color: #2e7d32; }
+        .badge-trialing { background: #e3f2fd; color: #1565c0; }
+        .badge-pending { background: #fff3e0; color: #e65100; }
+        .badge-expired { background: #ffebee; color: #c62828; }
+
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 10px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #e0e0e0;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding: 10px 0;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -24px;
+            top: 14px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #e0e0e0;
+        }
+
+        .timeline-item.done::before { background: #2e7d32; }
+        .timeline-item.active::before { background: #1565c0; animation: pulse 1.5s infinite; }
+        .timeline-item.waiting::before { background: #e0e0e0; }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(21, 101, 192, 0.4); }
+            50% { box-shadow: 0 0 0 6px rgba(21, 101, 192, 0); }
+        }
+
+        .timeline-item strong { font-size: 13px; color: #333; }
+        .timeline-item p { font-size: 12px; color: #666; margin-top: 2px; }
+
+        .test-hint {
+            background: #f5f5f5;
+            border-left: 3px solid #0f9b0f;
+            padding: 10px 14px;
+            font-size: 12px;
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+
+        .test-hint code {
+            background: #e8e8e8;
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-size: 11px;
+        }
+
+        .hidden { display: none !important; }
+
+        .step-indicator {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 20px;
+        }
+
+        .step {
+            flex: 1;
+            height: 4px;
+            border-radius: 2px;
+            background: #e0e0e0;
+            transition: background 0.5s;
+        }
+
+        .step.done { background: #2e7d32; }
+        .step.active { background: #1565c0; }
+
+        .loader {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+            vertical-align: middle;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .separator {
+            border: none;
+            border-top: 1px dashed #e0e0e0;
+            margin: 16px 0;
+        }
+
+        #flowLog {
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+
+        .log-entry {
+            padding: 4px 0;
+            font-size: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .log-entry .time { color: #999; margin-right: 8px; }
+        .log-entry.log-success { color: #2e7d32; }
+        .log-entry.log-error { color: #c62828; }
+        .log-entry.log-info { color: #1565c0; }
+        .log-entry.log-warning { color: #e65100; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Title Card -->
+        <div class="card">
+            <div class="card-header green">
+                🧪 Free Trial (Stripe Native) — Test Page
+                <small>Tests B2B subscription with trial_period_days → Stripe handles billing after trial ends</small>
+            </div>
+            <div class="card-body">
+                <div class="step-indicator">
+                    <div class="step" id="step1">1. Config</div>
+                    <div class="step" id="step2">2. Subscribe</div>
+                    <div class="step" id="step3">3. Confirm Setup</div>
+                    <div class="step" id="step4">4. Trial Active</div>
+                    <div class="step" id="step5">5. Simulate End</div>
+                </div>
+
+                <!-- Config -->
+                <div class="row">
+                    <div class="form-group">
+                        <label>API Base URL</label>
+                        <input type="text" id="apiBaseUrl" value="http://localhost:8000">
+                    </div>
+                    <div class="form-group">
+                        <label>Stripe Publishable Key</label>
+                        <input type="text" id="stripeKey" placeholder="pk_test_...">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Stripe Secret Key <span style="color:#999">(for simulate only — client-side test)</span></label>
+                        <input type="text" id="stripeSecret" placeholder="sk_test_...">
+                    </div>
+                    <div class="form-group">
+                        <label>&nbsp;</label>
+                        <button class="btn-blue btn-sm" onclick="initStripe()" style="width:100%;padding:10px">🔌 Initialize Stripe</button>
+                    </div>
+                </div>
+
+                <div id="messages"></div>
+            </div>
+        </div>
+
+        <!-- Step 1: Create B2B Trial Subscription -->
+        <div class="card">
+            <div class="card-header blue">
+                Step 1 — Create B2B Trial Subscription
+                <small>POST /api/client/subscribe with a B2B plan that has free_trial_duration &gt; 0</small>
+            </div>
+            <div class="card-body">
+                <div class="test-hint">
+                    <strong>⚠️ Pre-requisite:</strong> Make sure your B2B plan has <code>free_trial_duration</code> set &gt; 0 in the database.<br>
+                    Run: <code>UPDATE plans SET free_trial_duration = 14 WHERE type = 'B2B' AND id = 'your-plan-id';</code>
+                </div>
+
+                <form id="subscribeForm">
+                    <div class="row">
+                        <div class="form-group">
+                            <label>Plan ID (B2B with trial)</label>
+                            <input type="text" id="planId" required placeholder="UUID of a B2B plan">
+                            <div style="margin-top:4px">
+                                <button type="button" class="btn-sm btn-gray" onclick="loadPlans()">📋 Load B2B Plans</button>
+                            </div>
+                            <div id="planList" class="hidden" style="margin-top:8px"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="email" required placeholder="partner@example.com">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="form-group">
+                            <label>Partner Name</label>
+                            <input type="text" id="partnerName" required placeholder="Test Rijschool BV">
+                        </div>
+                        <div class="form-group">
+                            <label>KVK Number</label>
+                            <input type="text" id="kvk" required placeholder="12345678">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="form-group">
+                            <label>Password</label>
+                            <input type="password" id="password" required value="Test1234!">
+                        </div>
+                        <div class="form-group">
+                            <label>Confirm Password</label>
+                            <input type="password" id="passwordConfirm" required value="Test1234!">
+                        </div>
+                    </div>
+
+                    <hr class="separator">
+
+                    <div class="form-group">
+                        <label>Payment Method</label>
+                        <div class="payment-methods">
+                            <button type="button" class="pm-btn active" data-method="card">💳 Card</button>
+                            <button type="button" class="pm-btn" data-method="sepa_debit">🏦 SEPA</button>
+                            <button type="button" class="pm-btn" data-method="ideal">🇳🇱 iDEAL</button>
+                        </div>
+                    </div>
+
+                    <!-- Card Section -->
+                    <div id="cardSection" class="payment-section active">
+                        <div class="form-group">
+                            <label>Card Details</label>
+                            <div id="card-element" class="stripe-element"></div>
+                            <div class="test-hint">
+                                <strong>Test Cards:</strong>
+                                Success: <code>4242 4242 4242 4242</code> &nbsp;|&nbsp;
+                                3D Secure: <code>4000 0025 0000 3155</code><br>
+                                Use any future exp date and any CVC.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SEPA Section -->
+                    <div id="sepaSection" class="payment-section">
+                        <div class="form-group">
+                            <label>Account Holder Name</label>
+                            <input type="text" id="accountHolderName" placeholder="Full name">
+                        </div>
+                        <div class="form-group">
+                            <label>IBAN</label>
+                            <div id="iban-element" class="stripe-element"></div>
+                            <div class="test-hint">Test IBAN: <code>DE89370400440532013000</code></div>
+                        </div>
+                    </div>
+
+                    <!-- iDEAL Section -->
+                    <div id="idealSection" class="payment-section">
+                        <div class="form-group">
+                            <label>Select Bank</label>
+                            <div id="ideal-bank-element" class="stripe-element"></div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary" id="subscribeBtn">
+                        <span id="subscribeBtnText">🚀 Create Trial Subscription</span>
+                        <span id="subscribeBtnLoader" class="loader hidden"></span>
+                    </button>
+                </form>
+
+                <div id="subscribeResponse" class="response-box">
+                    <h4 style="margin-bottom:8px">API Response</h4>
+                    <pre id="subscribeResponseData"></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2: Confirm Setup Intent -->
+        <div class="card hidden" id="confirmCard">
+            <div class="card-header orange">
+                Step 2 — Confirm Setup Intent (Save Payment Method)
+                <small>Frontend confirms the pending_setup_intent from the Stripe trial subscription</small>
+            </div>
+            <div class="card-body">
+                <div class="test-hint">
+                    The trial subscription was created with <code>payment_behavior: 'default_incomplete'</code>.<br>
+                    Stripe returns a <code>pending_setup_intent</code> with a <code>client_secret</code>.<br>
+                    We now call <code>stripe.confirmCardSetup()</code> (or SEPA/iDEAL equivalent) to save the payment method.
+                </div>
+
+                <div class="form-group">
+                    <label>Setup Intent Client Secret</label>
+                    <input type="text" id="setupClientSecret" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Stripe Subscription ID</label>
+                    <input type="text" id="stripeSubscriptionId" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Local Subscription ID</label>
+                    <input type="text" id="localSubscriptionId" readonly>
+                </div>
+
+                <button class="btn-orange" style="width:100%" onclick="confirmSetupIntent()" id="confirmBtn">
+                    <span id="confirmBtnText">✅ Confirm Setup Intent</span>
+                    <span id="confirmBtnLoader" class="loader hidden"></span>
+                </button>
+
+                <div id="confirmResponse" class="response-box">
+                    <h4 style="margin-bottom:8px">Confirmation Result</h4>
+                    <pre id="confirmResponseData"></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 3: Trial Status & Simulation -->
+        <div class="card hidden" id="trialCard">
+            <div class="card-header purple">
+                Step 3 — Trial Active! Verify & Simulate Trial End
+                <small>The subscription is now trialing. Simulate Stripe's trial end to test the full flow.</small>
+            </div>
+            <div class="card-body">
+                <!-- Flow Timeline -->
+                <div class="timeline" id="flowTimeline">
+                    <div class="timeline-item done" id="tl-subscribe">
+                        <strong>✅ Subscription Created</strong>
+                        <p>B2B subscription with trial_period_days sent to Stripe</p>
+                    </div>
+                    <div class="timeline-item done" id="tl-setup">
+                        <strong>✅ Payment Method Saved</strong>
+                        <p>Setup Intent confirmed, Stripe saved the payment method</p>
+                    </div>
+                    <div class="timeline-item active" id="tl-trialing">
+                        <strong>⏳ Trial Period Active</strong>
+                        <p id="trialInfo">Stripe subscription status: trialing</p>
+                    </div>
+                    <div class="timeline-item waiting" id="tl-charge">
+                        <strong>💳 Trial End → Auto Charge</strong>
+                        <p>When trial ends, Stripe creates an invoice and charges the saved payment method</p>
+                    </div>
+                    <div class="timeline-item waiting" id="tl-active">
+                        <strong>🎉 Subscription Active</strong>
+                        <p>customer.subscription.updated webhook: trialing → active</p>
+                    </div>
+                </div>
+
+                <hr class="separator">
+
+                <!-- Check Subscription Status -->
+                <div class="row" style="margin-bottom:12px">
+                    <button class="btn-blue" onclick="checkStripeSubscription()">🔍 Check Stripe Status</button>
+                    <button class="btn-gray" onclick="checkLocalSubscription()">🔍 Check Local Status</button>
+                </div>
+
+                <div id="statusResponse" class="response-box">
+                    <pre id="statusResponseData"></pre>
+                </div>
+
+                <hr class="separator">
+
+                <!-- Simulate Trial End -->
+                <div class="alert alert-warning">
+                    <strong>⚡ Simulate Trial End</strong><br>
+                    In production, Stripe automatically charges when the trial ends. For local testing, you have two options:
+                </div>
+
+                <div style="margin-bottom: 12px;">
+                    <h4 style="font-size:14px; margin-bottom:8px;">Option A: Use Stripe API to end trial immediately</h4>
+                    <div class="test-hint">
+                        This calls Stripe's API to set <code>trial_end = 'now'</code> on the subscription.<br>
+                        Stripe will immediately create an invoice and attempt to charge the saved payment method.<br>
+                        Webhooks <code>customer.subscription.updated</code> and <code>invoice.payment_succeeded</code> will fire.
+                    </div>
+                    <button class="btn-red" style="width:100%" onclick="simulateTrialEnd()" id="simulateBtn">
+                        <span id="simulateBtnText">⚡ End Trial Now (Stripe API)</span>
+                        <span id="simulateBtnLoader" class="loader hidden"></span>
+                    </button>
+                </div>
+
+                <div style="margin-bottom: 12px;">
+                    <h4 style="font-size:14px; margin-bottom:8px;">Option B: Use Stripe CLI to forward webhooks</h4>
+                    <div class="test-hint">
+                        If you have Stripe CLI installed, forward webhooks to your local server:<br>
+                        <code>stripe listen --forward-to localhost:8000/api/stripe/payment/callback</code><br>
+                        Then trigger test events:<br>
+                        <code>stripe trigger customer.subscription.updated</code><br>
+                        <code>stripe trigger invoice.payment_succeeded</code>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 12px;">
+                    <h4 style="font-size:14px; margin-bottom:8px;">Option C: Manual webhook test</h4>
+                    <div class="test-hint">
+                        Send a simulated <code>customer.subscription.updated</code> webhook payload to your local endpoint.<br>
+                        This tests your webhook handler without needing Stripe CLI.
+                    </div>
+                    <button class="btn-purple" style="width:100%" onclick="sendManualWebhook()">
+                        📨 Send Test Webhook (customer.subscription.updated: trialing → active)
+                    </button>
+                </div>
+
+                <hr class="separator">
+
+                <div id="simulateResponse" class="response-box">
+                    <h4 style="margin-bottom:8px">Simulation Result</h4>
+                    <pre id="simulateResponseData"></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Flow Log -->
+        <div class="card">
+            <div class="card-header" style="background:#424242">
+                📋 Event Log
+            </div>
+            <div class="card-body">
+                <div id="flowLog"></div>
+                <button class="btn-sm btn-gray" onclick="document.getElementById('flowLog').innerHTML=''" style="margin-top:8px">Clear Log</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========================
+        // State
+        // ========================
+        let stripe, elements, cardElement, ibanElement, idealBankElement;
+        let currentPaymentMethod = 'card';
+        let subscriptionState = {};
+
+        const STORAGE_KEY = 'free_trial_test_form';
+
+        // ========================
+        // Initialization
+        // ========================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSavedData();
+            setupAutoSave();
+            handleIdealRedirectReturn();
+        });
+
+        /**
+         * Handle iDEAL redirect return.
+         * After confirmIdealSetup(), the user is redirected to their bank.
+         * On return, Stripe appends ?setup_intent=seti_xxx&setup_intent_client_secret=xxx&redirect_status=succeeded
+         * We need to detect this, retrieve the setup intent status, and advance the UI.
+         */
+        async function handleIdealRedirectReturn() {
+            const params = new URLSearchParams(window.location.search);
+            const setupIntentParam = params.get('setup_intent');
+            const redirectStatus = params.get('redirect_status');
+            const clientSecret = params.get('setup_intent_client_secret');
+
+            if (!setupIntentParam || !redirectStatus) return;
+
+            log('🔄 Detected iDEAL redirect return!', 'info');
+            log('Setup Intent: ' + setupIntentParam + ', Status: ' + redirectStatus, 'info');
+
+            // Clean URL without reloading
+            window.history.replaceState({}, document.title, window.location.pathname);
+
+            // Auto-init Stripe if not done yet
+            const key = document.getElementById('stripeKey').value;
+            if (!stripe && key && key.startsWith('pk_')) {
+                initStripe();
+            }
+
+            if (!stripe) {
+                showMsg('⚠️ iDEAL redirect detected but Stripe not initialized. Enter your PK key and click Initialize, then check setup intent status manually.', 'warning');
+                return;
+            }
+
+            // Retrieve the setup intent to check its status
+            try {
+                const { setupIntent, error } = await stripe.retrieveSetupIntent(clientSecret || subscriptionState.clientSecret);
+
+                if (error) {
+                    log('❌ Setup Intent retrieval error: ' + error.message, 'error');
+                    showMsg('Error retrieving setup intent: ' + error.message, 'error');
+                    return;
+                }
+
+                // Show result
+                document.getElementById('confirmCard').classList.remove('hidden');
+                document.getElementById('confirmResponse').classList.add('active');
+                document.getElementById('confirmResponseData').textContent = JSON.stringify(setupIntent, null, 2);
+
+                if (redirectStatus === 'succeeded' && setupIntent.status === 'succeeded') {
+                    log('✅ iDEAL Setup Intent confirmed! Status: ' + setupIntent.status, 'success');
+                    log('Payment method (SEPA mandate): ' + (setupIntent.payment_method || 'created'), 'success');
+                    showMsg('✅ iDEAL bank authorization complete! SEPA mandate created. Trial is now fully active.', 'success');
+
+                    // Show Step 3
+                    document.getElementById('trialCard').classList.remove('hidden');
+                    setStep(3);
+
+                    // Fetch subscription ID if we don't have it
+                    if (!subscriptionState.stripeSubscriptionId) {
+                        await fetchStripeSubscriptionId();
+                    }
+
+                    // iDEAL/SEPA mandates: the webhook sets the default payment method.
+                    // Give the webhook a moment to process, then remind user.
+                    log('💡 iDEAL creates a SEPA mandate asynchronously. The setup_intent.succeeded webhook sets the default payment method.', 'info');
+                    log('💡 Make sure Stripe CLI is forwarding webhooks: stripe listen --forward-to localhost:8000/api/stripe/payment/callback', 'info');
+                    log('⏳ Waiting a few seconds for webhook to process...', 'info');
+
+                    // Auto-check after a brief delay to see if webhook processed
+                    setTimeout(async () => {
+                        const secret = document.getElementById('stripeSecret').value;
+                        const subId = subscriptionState.stripeSubscriptionId;
+                        if (secret && subId) {
+                            log('🔍 Auto-checking if payment method was set...', 'info');
+                            await checkStripeSubscription();
+                        }
+                    }, 5000);
+
+                } else if (redirectStatus === 'failed') {
+                    log('❌ iDEAL authorization failed!', 'error');
+                    showMsg('iDEAL bank authorization failed. Please try again.', 'error');
+                } else {
+                    log('⏳ iDEAL Setup Intent status: ' + setupIntent.status + ' (redirect: ' + redirectStatus + ')', 'warning');
+                    showMsg('Setup intent status: ' + setupIntent.status + '. It may still be processing.', 'info');
+                }
+
+                saveData();
+            } catch (e) {
+                log('Error handling iDEAL redirect: ' + e.message, 'error');
+                showMsg('Error: ' + e.message, 'error');
+            }
+        }
+
+        function initStripe() {
+            const key = document.getElementById('stripeKey').value;
+            if (!key || !key.startsWith('pk_')) {
+                showMsg('Please enter a valid Stripe publishable key (pk_test_...)', 'error');
+                return;
+            }
+
+            try {
+                stripe = Stripe(key);
+                elements = stripe.elements();
+
+                cardElement = elements.create('card', {
+                    style: { base: { fontSize: '15px', color: '#32325d' } }
+                });
+                cardElement.mount('#card-element');
+
+                ibanElement = elements.create('iban', {
+                    supportedCountries: ['SEPA'],
+                    style: { base: { fontSize: '15px', color: '#32325d' } }
+                });
+                ibanElement.mount('#iban-element');
+
+                idealBankElement = elements.create('idealBank', {
+                    style: { base: { fontSize: '15px', color: '#32325d' } }
+                });
+                idealBankElement.mount('#ideal-bank-element');
+
+                showMsg('✅ Stripe initialized successfully!', 'success');
+                log('Stripe.js initialized', 'success');
+                setStep(1);
+                saveData();
+            } catch (e) {
+                showMsg('Error initializing Stripe: ' + e.message, 'error');
+            }
+        }
+
+        // ========================
+        // Load B2B Plans
+        // ========================
+        async function loadPlans() {
+            const baseUrl = document.getElementById('apiBaseUrl').value;
+            try {
+                const resp = await fetch(`${baseUrl}/api/client/plans?type=B2B`, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                const data = await resp.json();
+                const plans = data.result || data.data || data;
+
+                const container = document.getElementById('planList');
+                container.classList.remove('hidden');
+
+                if (!Array.isArray(plans) || plans.length === 0) {
+                    container.innerHTML = '<div class="alert alert-warning">No B2B plans found. Create one first.</div>';
+                    return;
+                }
+
+                container.innerHTML = plans.map(p => `
+                    <div style="padding:6px 10px; background:#f5f5f5; border-radius:4px; margin-bottom:4px; cursor:pointer; font-size:12px"
+                         onclick="document.getElementById('planId').value='${p.id}'; saveData();">
+                        <strong>${p.name}</strong> — ${p.base_price} EUR / ${p.duration}
+                        ${p.free_trial_duration > 0 ? `<span class="status-badge badge-trialing">Trial: ${p.free_trial_duration} days</span>` : '<span class="status-badge badge-expired">No trial</span>'}
+                        <br><span style="color:#999">${p.id}</span>
+                    </div>
+                `).join('');
+
+                log('Loaded B2B plans: ' + plans.length + ' found', 'info');
+            } catch (e) {
+                showMsg('Error loading plans: ' + e.message, 'error');
+                log('Failed to load plans: ' + e.message, 'error');
+            }
+        }
+
+        // ========================
+        // Payment Method Toggle
+        // ========================
+        document.querySelectorAll('.pm-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                document.querySelectorAll('.pm-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentPaymentMethod = this.dataset.method;
+
+                document.querySelectorAll('.payment-section').forEach(s => s.classList.remove('active'));
+                document.getElementById(currentPaymentMethod === 'card' ? 'cardSection' :
+                    currentPaymentMethod === 'sepa_debit' ? 'sepaSection' : 'idealSection'
+                ).classList.add('active');
+                saveData();
+            });
+        });
+
+        // ========================
+        // Step 1: Create Subscription
+        // ========================
+        document.getElementById('subscribeForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            if (!stripe) { showMsg('Initialize Stripe first!', 'error'); return; }
+
+            setLoading('subscribe', true);
+            clearMsgs();
+
+            try {
+                const body = {
+                    plan_id: document.getElementById('planId').value,
+                    email: document.getElementById('email').value,
+                    partner_name: document.getElementById('partnerName').value,
+                    kvk: document.getElementById('kvk').value,
+                    password: document.getElementById('password').value,
+                    password_confirmation: document.getElementById('passwordConfirm').value,
+                    payment_method: currentPaymentMethod,
+                };
+
+                // Create payment method for card
+                if (currentPaymentMethod === 'card') {
+                    log('Creating Stripe PaymentMethod for card...', 'info');
+                    const { paymentMethod, error } = await stripe.createPaymentMethod({
+                        type: 'card',
+                        card: cardElement,
+                        billing_details: { email: body.email, name: body.partner_name }
+                    });
+                    if (error) throw new Error(error.message);
+                    body.payment_method_id = paymentMethod.id;
+                    log('PaymentMethod created: ' + paymentMethod.id, 'success');
+                }
+
+                // Call subscribe API
+                log('Calling POST /api/client/subscribe ...', 'info');
+                showMsg('Creating trial subscription...', 'info');
+
+                const baseUrl = document.getElementById('apiBaseUrl').value;
+                const resp = await fetch(`${baseUrl}/api/client/subscribe`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+
+                const data = await resp.json();
+
+                // Show response
+                document.getElementById('subscribeResponse').classList.add('active');
+                document.getElementById('subscribeResponseData').textContent = JSON.stringify(data, null, 2);
+
+                if (!resp.ok) throw new Error(data.message || JSON.stringify(data.errors || data));
+
+                const result = data.result || data;
+
+                // Check if this is a free trial response
+                const isTrial = result.payment?.is_free_trial || result.subscription?.is_free_trial;
+                
+                if (!isTrial) {
+                    showMsg('⚠️ This plan does not have a free trial! Make sure free_trial_duration > 0 on the plan.', 'warning');
+                    log('Response indicates no free trial. Check plan configuration.', 'warning');
+                    return;
+                }
+
+                // Store state
+                subscriptionState = {
+                    clientSecret: result.payment?.client_secret,
+                    setupIntentId: result.payment?.setup_intent_id,
+                    stripeSubscriptionId: result.payment?.stripe_subscription_id || 
+                        result.subscription?.stripe_subscription_id,
+                    localSubscriptionId: result.subscription?.id,
+                    freeTrialEndDate: result.subscription?.free_trial_end_date,
+                };
+
+                // If no stripe_subscription_id in the response yet, it might be in the invoice metadata
+                if (!subscriptionState.stripeSubscriptionId) {
+                    // Try to get from the payment metadata stored in the invoice
+                    log('Note: stripe_subscription_id not directly in response. It was stored on the subscription record.', 'warning');
+                }
+
+                // Populate Step 2
+                document.getElementById('setupClientSecret').value = subscriptionState.clientSecret || 'N/A';
+                document.getElementById('stripeSubscriptionId').value = subscriptionState.stripeSubscriptionId || '(check DB)';
+                document.getElementById('localSubscriptionId').value = subscriptionState.localSubscriptionId || '';
+
+                // Show Step 2
+                document.getElementById('confirmCard').classList.remove('hidden');
+                setStep(2);
+
+                log('✅ Trial subscription created! Status: ' + (result.subscription?.status || 'unknown'), 'success');
+                log('Free trial end: ' + (subscriptionState.freeTrialEndDate || 'N/A'), 'info');
+                log('Setup Intent: ' + (subscriptionState.setupIntentId || 'N/A'), 'info');
+                showMsg('Trial subscription created! Now confirm the setup intent to save payment method.', 'success');
+                saveData();
+
+            } catch (e) {
+                showMsg('Error: ' + e.message, 'error');
+                log('Subscribe error: ' + e.message, 'error');
+            } finally {
+                setLoading('subscribe', false);
+            }
+        });
+
+        // ========================
+        // Step 2: Confirm Setup Intent
+        // ========================
+        async function confirmSetupIntent() {
+            if (!stripe) { showMsg('Initialize Stripe first!', 'error'); return; }
+
+            const clientSecret = document.getElementById('setupClientSecret').value;
+            if (!clientSecret || clientSecret === 'N/A') {
+                showMsg('No client secret available. The setup intent may not have been created.', 'error');
+                return;
+            }
+
+            setLoading('confirm', true);
+            log('Confirming Setup Intent...', 'info');
+
+            try {
+                let result;
+
+                switch (currentPaymentMethod) {
+                    case 'card':
+                        result = await stripe.confirmCardSetup(clientSecret, {
+                            payment_method: {
+                                card: cardElement,
+                                billing_details: {
+                                    email: document.getElementById('email').value,
+                                    name: document.getElementById('partnerName').value,
+                                }
+                            }
+                        });
+                        break;
+
+                    case 'sepa_debit':
+                        result = await stripe.confirmSepaDebitSetup(clientSecret, {
+                            payment_method: {
+                                sepa_debit: ibanElement,
+                                billing_details: {
+                                    email: document.getElementById('email').value,
+                                    name: document.getElementById('accountHolderName').value || document.getElementById('partnerName').value,
+                                }
+                            }
+                        });
+                        break;
+
+                    case 'ideal':
+                        result = await stripe.confirmIdealSetup(clientSecret, {
+                            payment_method: {
+                                ideal: idealBankElement,
+                                billing_details: {
+                                    email: document.getElementById('email').value,
+                                    name: document.getElementById('partnerName').value,
+                                }
+                            },
+                            return_url: window.location.href
+                        });
+                        break;
+                }
+
+                // Show result
+                document.getElementById('confirmResponse').classList.add('active');
+                document.getElementById('confirmResponseData').textContent = JSON.stringify(
+                    result.setupIntent || result.error, null, 2
+                );
+
+                if (result.error) {
+                    throw new Error(result.error.message);
+                }
+
+                log('✅ Setup Intent confirmed! Status: ' + result.setupIntent.status, 'success');
+                log('Payment method saved: ' + (result.setupIntent.payment_method || 'yes'), 'success');
+                showMsg('Payment method saved successfully! Trial is now fully active.', 'success');
+
+                // Show Step 3
+                document.getElementById('trialCard').classList.remove('hidden');
+                setStep(3);
+
+                // Now we need the stripe subscription ID for simulation
+                // Try to get it if we don't have it
+                if (!subscriptionState.stripeSubscriptionId) {
+                    log('Fetching Stripe subscription ID from local DB...', 'info');
+                    await fetchStripeSubscriptionId();
+                }
+
+                saveData();
+            } catch (e) {
+                showMsg('Error confirming setup: ' + e.message, 'error');
+                log('Confirm error: ' + e.message, 'error');
+            } finally {
+                setLoading('confirm', false);
+            }
+        }
+
+        // ========================
+        // Fetch Stripe Subscription ID from local API
+        // ========================
+        async function fetchStripeSubscriptionId() {
+            const localId = subscriptionState.localSubscriptionId;
+            if (!localId) return;
+
+            try {
+                // Try to get it from the subscriptions endpoint (requires auth)
+                // For testing, we'll just remind the user to check DB
+                log('💡 To get stripe_subscription_id, check your DB: SELECT stripe_subscription_id FROM subscriptions WHERE id = \'' + localId + '\'', 'info');
+            } catch (e) {
+                log('Could not auto-fetch subscription ID', 'warning');
+            }
+        }
+
+        // ========================
+        // Check Stripe Subscription Status
+        // ========================
+        async function checkStripeSubscription() {
+            const secret = document.getElementById('stripeSecret').value;
+            let subId = subscriptionState.stripeSubscriptionId;
+
+            if (!subId) {
+                subId = prompt('Enter Stripe Subscription ID (sub_xxxx):');
+                if (!subId) return;
+                subscriptionState.stripeSubscriptionId = subId;
+                document.getElementById('stripeSubscriptionId').value = subId;
+            }
+
+            if (!secret) {
+                showMsg('Stripe Secret Key is required to check status via API', 'error');
+                return;
+            }
+
+            try {
+                log('Checking Stripe subscription status: ' + subId, 'info');
+                const resp = await fetch(`https://api.stripe.com/v1/subscriptions/${subId}`, {
+                    headers: { 'Authorization': 'Bearer ' + secret }
+                });
+                const data = await resp.json();
+
+                document.getElementById('statusResponse').classList.add('active');
+                document.getElementById('statusResponseData').textContent = JSON.stringify({
+                    id: data.id,
+                    status: data.status,
+                    trial_start: data.trial_start ? new Date(data.trial_start * 1000).toISOString() : null,
+                    trial_end: data.trial_end ? new Date(data.trial_end * 1000).toISOString() : null,
+                    current_period_start: data.current_period_start ? new Date(data.current_period_start * 1000).toISOString() : null,
+                    current_period_end: data.current_period_end ? new Date(data.current_period_end * 1000).toISOString() : null,
+                    default_payment_method: data.default_payment_method,
+                    latest_invoice: data.latest_invoice,
+                }, null, 2);
+
+                log('Stripe status: ' + data.status +
+                    (data.trial_end ? ' (trial ends: ' + new Date(data.trial_end * 1000).toLocaleString() + ')' : ''),
+                    data.status === 'trialing' ? 'info' : data.status === 'active' ? 'success' : 'warning'
+                );
+
+                // Update timeline
+                if (data.status === 'active') {
+                    document.getElementById('tl-trialing').className = 'timeline-item done';
+                    document.getElementById('tl-trialing').querySelector('strong').textContent = '✅ Trial Period Completed';
+                    document.getElementById('tl-charge').className = 'timeline-item done';
+                    document.getElementById('tl-charge').querySelector('strong').textContent = '✅ Payment Charged';
+                    document.getElementById('tl-active').className = 'timeline-item done';
+                    document.getElementById('tl-active').querySelector('strong').textContent = '🎉 Subscription Active!';
+                    setStep(5);
+                }
+
+            } catch (e) {
+                showMsg('Error checking Stripe: ' + e.message, 'error');
+                log('Stripe check error: ' + e.message, 'error');
+            }
+        }
+
+        // ========================
+        // Check Local Subscription Status
+        // ========================
+        async function checkLocalSubscription() {
+            const localId = subscriptionState.localSubscriptionId;
+            if (!localId) {
+                showMsg('No local subscription ID stored', 'error');
+                return;
+            }
+
+            // Note: This requires authentication. For testing, show DB query
+            log('To check local status, run: SELECT id, status, free_trial_end_date, stripe_subscription_id FROM subscriptions WHERE id = \'' + localId + '\'', 'info');
+
+            // Try the API anyway (will fail without auth, but useful reference)
+            try {
+                const baseUrl = document.getElementById('apiBaseUrl').value;
+                const resp = await fetch(`${baseUrl}/api/subscriptions/${localId}`, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                const data = await resp.json();
+
+                document.getElementById('statusResponse').classList.add('active');
+                document.getElementById('statusResponseData').textContent = JSON.stringify(data, null, 2);
+
+                if (data.result) {
+                    log('Local status: ' + (data.result.status || 'unknown'), 'info');
+                }
+            } catch (e) {
+                log('API requires auth. Check DB directly.', 'warning');
+            }
+        }
+
+        // ========================
+        // Simulate Trial End (Option A: Stripe API)
+        // ========================
+        async function simulateTrialEnd() {
+            const secret = document.getElementById('stripeSecret').value;
+            let subId = subscriptionState.stripeSubscriptionId;
+
+            if (!subId) {
+                subId = prompt('Enter Stripe Subscription ID (sub_xxxx):');
+                if (!subId) return;
+                subscriptionState.stripeSubscriptionId = subId;
+                document.getElementById('stripeSubscriptionId').value = subId;
+            }
+
+            if (!secret) {
+                showMsg('Stripe Secret Key is required to simulate trial end', 'error');
+                return;
+            }
+
+            setLoading('simulate', true);
+            log('🔍 Pre-flight: Checking subscription has a default payment method...', 'info');
+
+            try {
+                // Pre-flight check: ensure the subscription has a default payment method
+                const checkResp = await fetch(`https://api.stripe.com/v1/subscriptions/${subId}`, {
+                    headers: { 'Authorization': 'Bearer ' + secret }
+                });
+                const checkData = await checkResp.json();
+
+                if (checkData.error) {
+                    throw new Error(checkData.error.message);
+                }
+
+                const hasPM = checkData.default_payment_method;
+                const customerPM = checkData.customer ? await checkCustomerDefaultPM(secret, checkData.customer) : null;
+
+                log('Subscription default_payment_method: ' + (hasPM || 'NONE'), hasPM ? 'success' : 'warning');
+                log('Customer default_payment_method: ' + (customerPM || 'NONE'), customerPM ? 'success' : 'warning');
+
+                if (!hasPM && !customerPM) {
+                    showMsg('⚠️ No payment method attached! See log for details.', 'error');
+                    log('❌ Cannot end trial: No payment method found on subscription or customer.', 'error');
+                    log('💡 For Card: Make sure you completed Step 2 (Confirm Setup Intent).', 'warning');
+                    log('💡 For iDEAL/SEPA: The setup_intent.succeeded webhook must be processed to set the default payment method.', 'warning');
+                    log('💡 Make sure Stripe CLI is running: stripe listen --forward-to localhost:8000/api/stripe/payment/callback', 'warning');
+                    
+                    // Offer to manually fix by finding payment methods on the customer
+                    if (checkData.customer) {
+                        log('🔧 Attempting to find and attach payment methods on customer...', 'info');
+                        const fixed = await tryFixMissingPaymentMethod(secret, checkData.customer, subId);
+                        if (fixed) {
+                            log('✅ Payment method found and set! You can retry "End Trial Now".', 'success');
+                            showMsg('✅ Payment method auto-fixed! Click "End Trial Now" again.', 'success');
+                        } else {
+                            log('❌ No payment methods found on customer. The webhook may not have processed. Check Stripe CLI output.', 'error');
+                        }
+                    }
+                    
+                    setLoading('simulate', false);
+                    return;
+                }
+
+                if (!confirm('This will IMMEDIATELY end the trial and charge the saved payment method via Stripe. Continue?')) {
+                    setLoading('simulate', false);
+                    return;
+                }
+
+                log('⚡ Ending trial immediately via Stripe API...', 'warning');
+
+                // Update Stripe subscription: set trial_end to "now"
+                const resp = await fetch(`https://api.stripe.com/v1/subscriptions/${subId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + secret,
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: 'trial_end=now'
+                });
+
+                const data = await resp.json();
+
+                document.getElementById('simulateResponse').classList.add('active');
+                document.getElementById('simulateResponseData').textContent = JSON.stringify({
+                    id: data.id,
+                    status: data.status,
+                    trial_end: data.trial_end,
+                    current_period_start: data.current_period_start ? new Date(data.current_period_start * 1000).toISOString() : null,
+                    current_period_end: data.current_period_end ? new Date(data.current_period_end * 1000).toISOString() : null,
+                    default_payment_method: data.default_payment_method,
+                    latest_invoice: data.latest_invoice,
+                }, null, 2);
+
+                if (data.error) {
+                    throw new Error(data.error.message);
+                }
+
+                log('✅ Trial ended! New Stripe status: ' + data.status, 'success');
+                log('Stripe will now fire webhooks: customer.subscription.updated + invoice.payment_succeeded', 'info');
+                log('💡 Make sure your webhook endpoint is reachable (use Stripe CLI for local testing)', 'info');
+
+                showMsg('Trial ended! Status: ' + data.status + '. Check your webhook logs to verify the flow.', 'success');
+
+                // Update timeline
+                document.getElementById('tl-trialing').className = 'timeline-item done';
+                document.getElementById('tl-trialing').querySelector('strong').textContent = '✅ Trial Period Ended';
+                document.getElementById('tl-charge').className = 'timeline-item active';
+                document.getElementById('tl-charge').querySelector('strong').textContent = '💳 Charging...';
+
+                if (data.status === 'active') {
+                    document.getElementById('tl-charge').className = 'timeline-item done';
+                    document.getElementById('tl-charge').querySelector('strong').textContent = '✅ Payment Charged';
+                    document.getElementById('tl-active').className = 'timeline-item done';
+                    document.getElementById('tl-active').querySelector('strong').textContent = '🎉 Subscription Active!';
+                    setStep(5);
+                    log('🎉 Full flow complete! Subscription is now active with payment.', 'success');
+                }
+
+            } catch (e) {
+                showMsg('Error: ' + e.message, 'error');
+                log('Simulate error: ' + e.message, 'error');
+            } finally {
+                setLoading('simulate', false);
+            }
+        }
+
+        // Helper: check if customer has a default payment method
+        async function checkCustomerDefaultPM(secret, customerId) {
+            try {
+                const resp = await fetch(`https://api.stripe.com/v1/customers/${customerId}`, {
+                    headers: { 'Authorization': 'Bearer ' + secret }
+                });
+                const data = await resp.json();
+                return data.invoice_settings?.default_payment_method || null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        /**
+         * Try to fix missing default payment method.
+         * Lists payment methods on the customer and sets the first one as default
+         * on both the customer and subscription. This handles the case where the
+         * setup_intent.succeeded webhook hasn't been processed yet (e.g. Stripe CLI not running)
+         * but the payment method was already attached to the customer by Stripe.
+         */
+        async function tryFixMissingPaymentMethod(secret, customerId, subscriptionId) {
+            try {
+                // List all payment methods on the customer (check sepa_debit first for iDEAL, then card)
+                for (const pmType of ['sepa_debit', 'card']) {
+                    const resp = await fetch(
+                        `https://api.stripe.com/v1/payment_methods?customer=${customerId}&type=${pmType}&limit=1`, {
+                        headers: { 'Authorization': 'Bearer ' + secret }
+                    });
+                    const data = await resp.json();
+
+                    if (data.data && data.data.length > 0) {
+                        const pm = data.data[0];
+                        log(`Found ${pmType} payment method: ${pm.id}`, 'success');
+
+                        // Set as default on customer
+                        await fetch(`https://api.stripe.com/v1/customers/${customerId}`, {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': 'Bearer ' + secret,
+                                'Content-Type': 'application/x-www-form-urlencoded',
+                            },
+                            body: `invoice_settings[default_payment_method]=${pm.id}`
+                        });
+                        log('Set as customer default payment method', 'success');
+
+                        // Set as default on subscription
+                        await fetch(`https://api.stripe.com/v1/subscriptions/${subscriptionId}`, {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': 'Bearer ' + secret,
+                                'Content-Type': 'application/x-www-form-urlencoded',
+                            },
+                            body: `default_payment_method=${pm.id}`
+                        });
+                        log('Set as subscription default payment method', 'success');
+
+                        return true;
+                    }
+                }
+                return false;
+            } catch (e) {
+                log('Error fixing payment method: ' + e.message, 'error');
+                return false;
+            }
+        }
+
+        // ========================
+        // Send Manual Webhook (Option C)
+        // ========================
+        async function sendManualWebhook() {
+            const subId = subscriptionState.stripeSubscriptionId || prompt('Enter Stripe Subscription ID:');
+            const localId = subscriptionState.localSubscriptionId || prompt('Enter Local Subscription ID:');
+            const baseUrl = document.getElementById('apiBaseUrl').value;
+
+            if (!subId || !localId) {
+                showMsg('Both Stripe and Local subscription IDs are required', 'error');
+                return;
+            }
+
+            log('Sending manual webhook: customer.subscription.updated (trialing → active)...', 'info');
+
+            const payload = {
+                id: 'evt_test_' + Date.now(),
+                type: 'customer.subscription.updated',
+                data: {
+                    object: {
+                        id: subId,
+                        object: 'subscription',
+                        status: 'active',
+                        metadata: {
+                            subscription_id: localId,
+                        },
+                        customer: 'cus_test',
+                        current_period_start: Math.floor(Date.now() / 1000),
+                        current_period_end: Math.floor(Date.now() / 1000) + 2592000,
+                    },
+                    previous_attributes: {
+                        status: 'trialing',
+                    }
+                }
+            };
+
+            try {
+                const resp = await fetch(`${baseUrl}/api/stripe/payment/callback`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await resp.text();
+                log('Webhook response (' + resp.status + '): ' + data.substring(0, 200), resp.ok ? 'success' : 'warning');
+
+                if (resp.ok) {
+                    showMsg('Webhook sent! Note: signature verification may reject this in production. Use Stripe CLI for proper testing.', 'info');
+                } else {
+                    showMsg('Webhook returned ' + resp.status + '. This is expected if signature verification is enabled. Use Stripe CLI instead.', 'warning');
+                }
+            } catch (e) {
+                log('Webhook send error: ' + e.message, 'error');
+                showMsg('Error sending webhook: ' + e.message, 'error');
+            }
+        }
+
+        // ========================
+        // UI Helpers
+        // ========================
+        function showMsg(message, type) {
+            const div = document.getElementById('messages');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.innerHTML = message;
+            div.appendChild(alert);
+            // Auto-remove after 15s
+            setTimeout(() => alert.remove(), 15000);
+        }
+
+        function clearMsgs() {
+            document.getElementById('messages').innerHTML = '';
+        }
+
+        function log(message, type = 'info') {
+            const container = document.getElementById('flowLog');
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            const time = new Date().toLocaleTimeString();
+            entry.innerHTML = `<span class="time">[${time}]</span> ${message}`;
+            container.appendChild(entry);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function setLoading(section, loading) {
+            const btn = document.getElementById(section + 'Btn');
+            const text = document.getElementById(section + 'BtnText');
+            const loader = document.getElementById(section + 'BtnLoader');
+            if (btn) btn.disabled = loading;
+            if (text) text.classList.toggle('hidden', loading);
+            if (loader) loader.classList.toggle('hidden', !loading);
+        }
+
+        function setStep(num) {
+            for (let i = 1; i <= 5; i++) {
+                const el = document.getElementById('step' + i);
+                el.className = 'step' + (i < num ? ' done' : i === num ? ' active' : '');
+            }
+        }
+
+        // ========================
+        // Persistence
+        // ========================
+        function saveData() {
+            const data = {
+                apiBaseUrl: document.getElementById('apiBaseUrl').value,
+                stripeKey: document.getElementById('stripeKey').value,
+                stripeSecret: document.getElementById('stripeSecret').value,
+                planId: document.getElementById('planId').value,
+                email: document.getElementById('email').value,
+                partnerName: document.getElementById('partnerName').value,
+                kvk: document.getElementById('kvk').value,
+                paymentMethod: currentPaymentMethod,
+                subscriptionState: subscriptionState,
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function loadSavedData() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (!saved) return;
+            try {
+                const data = JSON.parse(saved);
+                if (data.apiBaseUrl) document.getElementById('apiBaseUrl').value = data.apiBaseUrl;
+                if (data.stripeKey) document.getElementById('stripeKey').value = data.stripeKey;
+                if (data.stripeSecret) document.getElementById('stripeSecret').value = data.stripeSecret;
+                if (data.planId) document.getElementById('planId').value = data.planId;
+                if (data.email) document.getElementById('email').value = data.email;
+                if (data.partnerName) document.getElementById('partnerName').value = data.partnerName;
+                if (data.kvk) document.getElementById('kvk').value = data.kvk;
+                if (data.paymentMethod) {
+                    currentPaymentMethod = data.paymentMethod;
+                    document.querySelectorAll('.pm-btn').forEach(b => {
+                        b.classList.toggle('active', b.dataset.method === data.paymentMethod);
+                    });
+                    document.querySelectorAll('.payment-section').forEach(s => s.classList.remove('active'));
+                    const sectionId = data.paymentMethod === 'card' ? 'cardSection' :
+                        data.paymentMethod === 'sepa_debit' ? 'sepaSection' : 'idealSection';
+                    document.getElementById(sectionId).classList.add('active');
+                }
+                if (data.subscriptionState) {
+                    subscriptionState = data.subscriptionState;
+                    // Restore UI state
+                    if (subscriptionState.clientSecret) {
+                        document.getElementById('setupClientSecret').value = subscriptionState.clientSecret;
+                        document.getElementById('stripeSubscriptionId').value = subscriptionState.stripeSubscriptionId || '(check DB)';
+                        document.getElementById('localSubscriptionId').value = subscriptionState.localSubscriptionId || '';
+                        document.getElementById('confirmCard').classList.remove('hidden');
+                    }
+                }
+            } catch (e) {
+                console.error('Error loading saved data:', e);
+            }
+        }
+
+        function setupAutoSave() {
+            ['apiBaseUrl', 'stripeKey', 'stripeSecret', 'planId', 'email', 'partnerName', 'kvk'].forEach(id => {
+                document.getElementById(id).addEventListener('input', saveData);
+            });
+        }
+
+        // Clear saved data
+        const clearBtn = document.createElement('button');
+        clearBtn.textContent = '🗑️ Clear All Saved Data';
+        clearBtn.className = 'btn-sm btn-gray';
+        clearBtn.style.marginTop = '8px';
+        clearBtn.onclick = () => { 
+            if (confirm('Clear all saved data and reload?')) {
+                localStorage.removeItem(STORAGE_KEY);
+                location.reload();
+            }
+        };
+        document.querySelector('.card-body').appendChild(clearBtn);
+    </script>
+</body>
+</html>

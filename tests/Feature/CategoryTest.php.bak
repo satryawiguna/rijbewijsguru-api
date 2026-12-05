@@ -1,0 +1,185 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class CategoryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * Test public categories listing endpoint
+     */
+    public function test_public_categories_listing(): void
+    {
+        // Create some test categories
+        Category::factory()->create(['name' => 'Test Category 1', 'type' => 'EXAM']);
+        Category::factory()->create(['name' => 'Test Category 2', 'type' => 'QUESTION']);
+
+        $response = $this->get('/api/public/categories');
+
+        $response->assertStatus(200)
+                ->assertJsonStructure([
+                    'type',
+                    'code_status',
+                    'result' => [
+                        '*' => [
+                            'id',
+                            'name',
+                            'description',
+                            'type',
+                            'created_at',
+                            'updated_at'
+                        ]
+                    ]
+                ]);
+    }
+
+    /**
+     * Test public category show endpoint
+     */
+    public function test_public_category_show(): void
+    {
+        $category = Category::factory()->create(['name' => 'Test Category']);
+
+        $response = $this->get("/api/public/categories/{$category->id}");
+
+        $response->assertStatus(200)
+                ->assertJsonStructure([
+                    'type',
+                    'code_status',
+                    'result' => [
+                        'id',
+                        'name',
+                        'description',
+                        'type',
+                        'created_at',
+                        'updated_at'
+                    ]
+                ]);
+    }
+
+    /**
+     * Test authenticated categories listing endpoint
+     */
+    public function test_authenticated_categories_listing(): void
+    {
+        $user = User::factory()->create();
+        Category::factory()->create(['name' => 'Test Category 1']);
+
+        $response = $this->actingAs($user, 'sanctum')->get('/api/categories');
+
+        $response->assertStatus(200)
+                ->assertJsonStructure([
+                    'type',
+                    'code_status',
+                    'result'
+                ]);
+    }
+
+    /**
+     * Test creating a category
+     */
+    public function test_create_category(): void
+    {
+        $user = User::factory()->create();
+
+        $categoryData = [
+            'name' => 'New Category',
+            'description' => 'A test category',
+            'type' => 'EXAM'
+        ];
+
+        $response = $this->actingAs($user, 'sanctum')
+                        ->post('/api/categories', $categoryData);
+
+        $response->assertStatus(201)
+                ->assertJsonStructure([
+                    'type',
+                    'code_status',
+                    'message',
+                    'result' => [
+                        'id',
+                        'name',
+                        'description',
+                        'type'
+                    ]
+                ]);
+
+        $this->assertDatabaseHas('categories', [
+            'name' => 'New Category',
+            'description' => 'A test category',
+            'type' => 'EXAM'
+        ]);
+    }
+
+    /**
+     * Test updating a category
+     */
+    public function test_update_category(): void
+    {
+        $user = User::factory()->create();
+        $category = Category::factory()->create(['name' => 'Original Name']);
+
+        $updateData = [
+            'name' => 'Updated Name',
+            'description' => 'Updated description'
+        ];
+
+        $response = $this->actingAs($user, 'sanctum')
+                        ->put("/api/categories/{$category->id}", $updateData);
+
+        $response->assertStatus(200)
+                ->assertJsonStructure([
+                    'type',
+                    'code_status',
+                    'message',
+                    'result'
+                ]);
+
+        $this->assertDatabaseHas('categories', [
+            'id' => $category->id,
+            'name' => 'Updated Name',
+            'description' => 'Updated description'
+        ]);
+    }
+
+    /**
+     * Test deleting a category
+     */
+    public function test_delete_category(): void
+    {
+        $user = User::factory()->create();
+        $category = Category::factory()->create();
+
+        $response = $this->actingAs($user, 'sanctum')
+                        ->delete("/api/categories/{$category->id}");
+
+        $response->assertStatus(200)
+                ->assertJsonStructure([
+                    'type',
+                    'code_status',
+                    'message'
+                ]);
+
+        $this->assertSoftDeleted('categories', ['id' => $category->id]);
+    }
+
+    /**
+     * Test authentication is required for protected endpoints
+     */
+    public function test_authentication_required_for_protected_endpoints(): void
+    {
+        $category = Category::factory()->create();
+
+        // Test that protected endpoints require authentication
+        $this->get('/api/categories')->assertStatus(401);
+        $this->post('/api/categories', [])->assertStatus(401);
+        $this->put("/api/categories/{$category->id}", [])->assertStatus(401);
+        $this->delete("/api/categories/{$category->id}")->assertStatus(401);
+    }
+}

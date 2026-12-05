@@ -1,0 +1,33 @@
+---
+description: API contract, response envelope, auth, and compatibility rules.
+globs: app/Http/**/*.php, routes/api.php
+alwaysApply: false
+---
+
+# API Contract Rules
+
+- Base path: `/api`. Resource names plural; actions use explicit verbs.
+- Auth: Sanctum for users; Passport client credentials for M2M.
+- The `/client` route group is declared public by the project owner. Do not add
+  `client` middleware without confirmation; document the public contract and rate limits.
+- Every non-public route must have explicit auth middleware.
+- Every resource access must have a Policy or ownership check.
+- New request validation must use FormRequest.
+- Response envelope:
+  `{ "type": "SUCCESS|ERROR", "code_status": <int>, "result": ..., "message": ... }`
+- HTTP status must match `code_status`. Never return 200 for an error.
+- Validation errors: 422 with field errors.
+- Unauthorized: 401. Forbidden: 403. Not found: 404. Conflict: 409. Rate limit: 429.
+- Do not expose stack traces, SQL, or internal exception messages.
+- Pagination: `page`, `per_page`; include metadata when returning lists.
+- Localization: respect `locale`/`Accept-Language` (EN/NL).
+- Run `php artisan scramble:export` and commit `api.json` when the contract changes.
+- Breaking changes require a version/deprecation plan and frontend notes.
+
+## Checklist
+
+- Route in the correct middleware group?
+- FormRequest + Resource updated?
+- Authz + rate limit defined?
+- Happy/error/authz tests?
+- `api.json` updated?

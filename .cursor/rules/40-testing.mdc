@@ -1,0 +1,30 @@
+---
+description: Test quality rules for feature and unit tests.
+globs: tests/**/*.php, database/factories/**/*.php
+alwaysApply: false
+---
+
+# Testing Rules
+
+- Tests must be deterministic and independent.
+- Use `RefreshDatabase` for feature tests that touch the DB.
+- Use factories with explicit states; no production data.
+- Fake time for timers/trials; fake queue, mail, notifications, and HTTP.
+- Never call real Stripe, Google TTS, or external APIs.
+- Cover happy path, validation, authorization, and edge cases.
+- Assert status, envelope, database state, and side effects.
+- No sleeps. No order dependence.
+- Do not weaken assertions to make a test pass.
+- A test that cannot fail is not a test.
+
+## Commands
+
+- `php artisan test`
+- `php artisan test --filter=<Name>`
+- `php artisan test --coverage --min=40`
+
+## Checklist
+
+- Acceptance criteria mapped?
+- Negative/authz cases present?
+- Flaky risk addressed?

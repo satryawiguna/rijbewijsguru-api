@@ -1,0 +1,39 @@
+---
+description: Enforce layer boundaries and existing architectural patterns.
+globs: app/**/*.php, routes/**/*.php
+alwaysApply: false
+---
+
+# Architecture Boundaries
+
+- Controller: HTTP concerns only. No Eloquent queries or business workflows.
+- FormRequest: validation and authorization only.
+- Service: business rules, transactions, orchestration. No HTTP responses.
+- Repository: queries and persistence. No business decisions.
+- Model: relations, casts, scopes, accessors. No HTTP or workflows.
+- Resource: response shaping only.
+- Observer/Job: side effects; must be idempotent and retry-safe.
+
+## Required
+
+- Reuse the existing Service/Repository contracts and bindings in `AppServiceProvider`.
+- Add a contract when introducing a new service/repository.
+- Wrap multi-table writes in `DB::transaction`.
+- Use eager loading to avoid N+1.
+- Prefer additive changes; justify new abstractions.
+- Update the ADR/Notion page for material decisions.
+
+## Forbidden
+
+- `DB::table`/`Model::query` inside controllers.
+- `response()->json` inside services.
+- Business logic inside models or observers.
+- Duplicating routes or migrations.
+- Silent breaking changes to service contracts.
+
+## Check
+
+- Does the change respect Controller -> Service -> Repository?
+- Is the transaction boundary correct?
+- Is the query indexed and eager-loaded?
+- Is there an ADR if the decision is material?

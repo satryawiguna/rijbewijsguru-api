@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Renewal Test</title>
+    <script src="https://js.stripe.com/v3/"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #f093fb;
+        }
+
+        .stripe-element {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            background: white;
+            transition: border-color 0.3s;
+        }
+
+        .stripe-element.StripeElement--focus {
+            border-color: #f093fb;
+        }
+
+        .stripe-element.StripeElement--invalid {
+            border-color: #dc3545;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(240, 147, 251, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .payment-methods {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .payment-method-btn {
+            padding: 12px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .payment-method-btn.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-color: #f093fb;
+        }
+
+        .payment-section {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .payment-section.active {
+            display: block;
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .alert-error {
+            background: #fee;
+            color: #c33;
+            border: 1px solid #fcc;
+        }
+
+        .alert-success {
+            background: #efe;
+            color: #3c3;
+            border: 1px solid #cfc;
+        }
+
+        .alert-info {
+            background: #e3f2fd;
+            color: #1976d2;
+            border: 1px solid #90caf9;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffc107;
+        }
+
+        .response-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 6px;
+            display: none;
+        }
+
+        .response-section.active {
+            display: block;
+        }
+
+        .response-section h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .response-section pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .config-section {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .config-section h3 {
+            color: #856404;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .test-cards {
+            font-size: 12px;
+            color: #666;
+            margin-top: 10px;
+        }
+
+        .test-cards strong {
+            color: #333;
+        }
+
+        .loader {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border: 1px solid #90caf9;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
+
+        .info-box h4 {
+            color: #1976d2;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .info-box ul {
+            margin-left: 20px;
+            color: #1565c0;
+        }
+
+        .info-box ul li {
+            margin-bottom: 4px;
+        }
+
+        .plan-type-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .plan-type-badge.b2c {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .plan-type-badge.b2b {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔄 Invoice Repayment Test</h1>
+            <p>Test direct payment for unpaid invoices (no checkout page)</p>
+        </div>
+
+        <div class="content">
+            <!-- Configuration Section -->
+            <div class="config-section">
+                <h3>⚙️ Configuration</h3>
+                <div class="form-group">
+                    <label for="apiUrl">API URL</label>
+                    <input type="text" id="apiUrl" value="http://localhost:8000/api/invoices">
+                    <div class="test-cards">
+                        Full URL will be: <strong>{apiUrl}/{invoice_id}/repay</strong>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="stripeKey">Stripe Publishable Key</label>
+                    <input type="text" id="stripeKey" placeholder="pk_test_...">
+                </div>
+                <div class="form-group">
+                    <label for="returnUrl">Return URL (only for iDEAL bank redirect)</label>
+                    <input type="text" id="returnUrl" value="http://localhost:8000/payment/success" placeholder="http://localhost:8000/payment/success">
+                    <div class="test-cards">
+                        Required only for iDEAL: Must be a valid HTTP/HTTPS URL
+                    </div>
+                </div>
+            </div>
+
+            <!-- Info Box -->
+            <div class="info-box">
+                <h4>ℹ️ About Direct Invoice Repayment</h4>
+                <ul>
+                    <li><strong>Direct Payment:</strong> No checkout page - payment confirmed immediately via Stripe API</li>
+                    <li><strong>B2C Plans:</strong> One-time payment (no mandate saved)</li>
+                    <li><strong>B2B Plans:</strong> Recurring payment (SEPA mandate for auto-renewal)</li>
+                    <li>Requires authentication token from logged-in user</li>
+                    <li>Only works for UNPAID invoices owned by the authenticated user</li>
+                </ul>
+            </div>
+
+            <!-- Messages -->
+            <div id="messages"></div>
+
+            <!-- Form -->
+            <form id="renewalForm">
+                <!-- Authentication -->
+                <div class="form-group">
+                    <label for="authToken">Authentication Token</label>
+                    <input type="text" id="authToken" required placeholder="Paste access_token here (without 'Bearer' prefix)">
+                    <div class="test-cards">
+                        Get this from the /api/login response: <strong>result.access_token</strong><br>
+                        ⚠️ <strong>Paste ONLY the token</strong> - Example: <code style="font-size: 11px;">56|v4GBPvAou5sMnczzJOAooClFqv9zvgHiyox3UabT929d04c1</code><br>
+                        ❌ <strong>DO NOT include:</strong> "Bearer ", "dev ", or any other prefix
+                    </div>
+                    <button type="button" id="testAuthBtn" style="margin-top: 10px; background: #2196F3; padding: 8px 16px; font-size: 12px;">
+                        🔍 Test Authentication
+                    </button>
+                </div>
+
+                <!-- Invoice ID -->
+                <div class="form-group">
+                    <label for="invoiceId">
+                        Invoice ID
+                        <span id="planTypeBadge" class="plan-type-badge hidden"></span>
+                    </label>
+                    <input type="text" id="invoiceId" required placeholder="Enter invoice UUID">
+                    <div class="test-cards">
+                        Get this from subscription details or webhook events
+                    </div>
+                </div>
+
+                <!-- Payment Method Selection -->
+                <div class="form-group">
+                    <label>Payment Method</label>
+                    <div class="payment-methods">
+                        <button type="button" class="payment-method-btn active" data-method="card">💳 Card</button>
+                        <button type="button" class="payment-method-btn" data-method="sepa_debit">🏦 SEPA</button>
+                        <button type="button" class="payment-method-btn" data-method="ideal">🇳🇱 iDEAL</button>
+                    </div>
+                </div>
+
+                <!-- Card Payment Section -->
+                <div id="cardSection" class="payment-section active">
+                    <div class="form-group">
+                        <label>Card Details</label>
+                        <div id="card-element" class="stripe-element"></div>
+                        <div class="test-cards">
+                            <strong>Test Cards:</strong><br>
+                            Success: 4242 4242 4242 4242<br>
+                            3D Secure: 4000 0025 0000 3155<br>
+                            Decline: 4000 0000 0000 9995
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEPA Payment Section -->
+                <div id="sepaSection" class="payment-section">
+                    <div class="alert alert-warning">
+                        <strong>⚠️ B2B Recurring Payment:</strong> If this is a B2B invoice, SEPA mandate will be saved for automatic future renewals.
+                    </div>
+                    <div class="form-group">
+                        <label for="accountHolderName">Account Holder Name</label>
+                        <input type="text" id="accountHolderName" placeholder="Full name on account">
+                    </div>
+                    <div class="form-group">
+                        <label for="accountHolderEmail">Email Address</label>
+                        <input type="email" id="accountHolderEmail" placeholder="email@example.com">
+                        <div class="test-cards">
+                            <strong>Required:</strong> Stripe requires email for SEPA mandate
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>IBAN</label>
+                        <div id="iban-element" class="stripe-element"></div>
+                        <div class="test-cards">
+                            <strong>Test IBAN:</strong> DE89370400440532013000
+                        </div>
+                    </div>
+                </div>
+
+                <!-- iDEAL Payment Section -->
+                <div id="idealSection" class="payment-section">
+                    <div class="form-group">
+                        <label>Select Bank</label>
+                        <div id="ideal-bank-element" class="stripe-element"></div>
+                    </div>
+                </div>
+
+                <button type="submit" id="submitBtn">
+                    <span id="btnText">Pay Invoice Now</span>
+                    <span id="btnLoader" class="loader hidden"></span>
+                </button>
+            </form>
+
+            <!-- Response Section -->
+            <div id="responseSection" class="response-section">
+                <h3>API Response</h3>
+                <pre id="responseData"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let stripe;
+        let elements;
+        let cardElement;
+        let ibanElement;
+        let idealBankElement;
+        let currentPaymentMethod = 'card';
+
+        // Local Storage Keys
+        const STORAGE_KEY = 'invoice_repayment_test_form';
+
+        // Load saved form data on page load
+        window.addEventListener('DOMContentLoaded', function() {
+            loadFormData();
+            setupAutoSave();
+            handleIdealRedirectReturn();
+        });
+
+        // Save form data to localStorage
+        function saveFormData() {
+            const formData = {
+                apiUrl: document.getElementById('apiUrl').value,
+                stripeKey: document.getElementById('stripeKey').value,
+                returnUrl: document.getElementById('returnUrl').value,
+                authToken: document.getElementById('authToken').value,
+                invoiceId: document.getElementById('invoiceId').value,
+                accountHolderName: document.getElementById('accountHolderName').value,
+                paymentMethod: currentPaymentMethod
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
+        }
+
+        // Load form data from localStorage
+        function loadFormData() {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+            if (!savedData) return;
+
+            try {
+                const formData = JSON.parse(savedData);
+                
+                // Restore configuration
+                if (formData.apiUrl) document.getElementById('apiUrl').value = formData.apiUrl;
+                if (formData.stripeKey) {
+                    document.getElementById('stripeKey').value = formData.stripeKey;
+                    initializeStripe(formData.stripeKey);
+                }
+                if (formData.returnUrl) document.getElementById('returnUrl').value = formData.returnUrl;
+                
+                // Restore form fields
+                if (formData.authToken) document.getElementById('authToken').value = formData.authToken;
+                if (formData.invoiceId) document.getElementById('invoiceId').value = formData.invoiceId;
+                if (formData.accountHolderName) document.getElementById('accountHolderName').value = formData.accountHolderName;
+                
+                // Restore payment method
+                if (formData.paymentMethod) {
+                    currentPaymentMethod = formData.paymentMethod;
+                    document.querySelectorAll('.payment-method-btn').forEach(btn => {
+                        if (btn.dataset.method === formData.paymentMethod) {
+                            btn.click();
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading saved form data:', error);
+            }
+        }
+
+        // Setup auto-save on input changes
+        function setupAutoSave() {
+            const inputs = [
+                'apiUrl', 'stripeKey', 'returnUrl', 'authToken', 'invoiceId', 
+                'accountHolderName'
+            ];
+            
+            inputs.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('input', saveFormData);
+                }
+            });
+        }
+
+        // Initialize Stripe
+        document.getElementById('stripeKey').addEventListener('change', function(e) {
+            const key = e.target.value;
+            if (key.startsWith('pk_')) {
+                initializeStripe(key);
+            }
+        });
+
+        function initializeStripe(publishableKey) {
+            try {
+                stripe = Stripe(publishableKey);
+                elements = stripe.elements();
+                
+                // Create Card Element
+                cardElement = elements.create('card', {
+                    style: {
+                        base: {
+                            fontSize: '16px',
+                            color: '#32325d',
+                            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                            '::placeholder': {
+                                color: '#aab7c4'
+                            }
+                        }
+                    }
+                });
+                cardElement.mount('#card-element');
+
+                // Create IBAN Element
+                ibanElement = elements.create('iban', {
+                    supportedCountries: ['SEPA'],
+                    style: {
+                        base: {
+                            fontSize: '16px',
+                            color: '#32325d',
+                            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                        }
+                    }
+                });
+                ibanElement.mount('#iban-element');
+
+                // Create iDEAL Bank Element
+                idealBankElement = elements.create('idealBank', {
+                    style: {
+                        base: {
+                            fontSize: '16px',
+                            color: '#32325d',
+                            padding: '10px 12px'
+                        }
+                    }
+                });
+                idealBankElement.mount('#ideal-bank-element');
+
+                showMessage('Stripe initialized successfully!', 'success');
+            } catch (error) {
+                showMessage('Error initializing Stripe: ' + error.message, 'error');
+            }
+        }
+
+        // Payment Method Selection
+        document.querySelectorAll('.payment-method-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.payment-method-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentPaymentMethod = this.dataset.method;
+                saveFormData(); // Save on change
+
+                // Hide all sections
+                document.querySelectorAll('.payment-section').forEach(section => {
+                    section.classList.remove('active');
+                });
+
+                // Show selected section
+                if (currentPaymentMethod === 'card') {
+                    document.getElementById('cardSection').classList.add('active');
+                } else if (currentPaymentMethod === 'sepa_debit') {
+                    document.getElementById('sepaSection').classList.add('active');
+                } else if (currentPaymentMethod === 'ideal') {
+                    document.getElementById('idealSection').classList.add('active');
+                }
+            });
+        });
+
+        // Test Authentication Button
+        document.getElementById('testAuthBtn').addEventListener('click', async function() {
+            const authToken = document.getElementById('authToken').value;
+            if (!authToken) {
+                showMessage('Please enter your authentication token first!', 'error');
+                return;
+            }
+
+            // Clean the token - remove any whitespace and common prefixes
+            let cleanToken = authToken.trim();
+            
+            // Remove common prefixes
+            if (cleanToken.toLowerCase().startsWith('bearer ')) {
+                cleanToken = cleanToken.substring(7).trim();
+            }
+            if (cleanToken.toLowerCase().startsWith('dev ')) {
+                cleanToken = cleanToken.substring(4).trim();
+            }
+            
+            const authHeader = `Bearer ${cleanToken}`;
+
+            console.log('Original input:', authToken);
+            console.log('Cleaned token:', cleanToken);
+            console.log('Auth header:', authHeader);
+
+            try {
+                showMessage('Testing authentication...', 'info');
+                const apiUrl = document.getElementById('apiUrl').value.replace('/invoices', '');
+                const testUrl = `${apiUrl}/me`;
+                
+                console.log('Testing URL:', testUrl);
+                
+                const response = await fetch(testUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Authorization': authHeader
+                    }
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response headers:', Object.fromEntries([...response.headers.entries()]));
+                
+                const data = await response.json();
+                console.log('Response data:', data);
+                
+                if (response.ok) {
+                    showMessage(`✅ Authentication successful! Logged in as: ${data.result?.email || 'User'}`, 'success');
+                } else {
+                    showMessage(`❌ Authentication failed: ${data.message || 'Invalid token'}`, 'error');
+                    showMessage(`Tip: Make sure you copied ONLY the token (e.g., "56|xyz...") without "dev " or "Bearer " prefix`, 'warning');
+                }
+            } catch (error) {
+                showMessage(`❌ Authentication test error: ${error.message}`, 'error');
+                console.error('Auth test error:', error);
+            }
+        });
+
+        // Form Submission
+        document.getElementById('renewalForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            if (!stripe) {
+                showMessage('Please enter your Stripe publishable key first!', 'error');
+                return;
+            }
+
+            const authToken = document.getElementById('authToken').value;
+            if (!authToken) {
+                showMessage('Please enter your authentication token!', 'error');
+                return;
+            }
+
+            setLoading(true);
+            clearMessages();
+
+            try {
+                // Step 1: Prepare payment data
+                const paymentData = {
+                    payment_method: currentPaymentMethod
+                };
+
+                // Step 2: Create payment method for card
+                if (currentPaymentMethod === 'card') {
+                    showMessage('Creating payment method...', 'info');
+                    const { paymentMethod, error } = await stripe.createPaymentMethod({
+                        type: 'card',
+                        card: cardElement
+                    });
+
+                    if (error) {
+                        throw new Error(error.message);
+                    }
+
+                    paymentData.payment_method_id = paymentMethod.id;
+                }
+
+                // Step 3: Call repay API
+                const invoiceId = document.getElementById('invoiceId').value;
+                const apiUrl = document.getElementById('apiUrl').value;
+                const fullUrl = `${apiUrl}/${invoiceId}/repay`;
+                
+                // Clean the token - remove any whitespace and common prefixes
+                let cleanToken = authToken.trim();
+                if (cleanToken.toLowerCase().startsWith('bearer ')) {
+                    cleanToken = cleanToken.substring(7).trim();
+                }
+                if (cleanToken.toLowerCase().startsWith('dev ')) {
+                    cleanToken = cleanToken.substring(4).trim();
+                }
+                const authHeader = `Bearer ${cleanToken}`;
+                
+                console.log('Request URL:', fullUrl);
+                console.log('Authorization header:', authHeader.substring(0, 20) + '...' + authHeader.substring(authHeader.length - 10));
+                console.log('Full request details:', {
+                    url: fullUrl,
+                    method: 'POST',
+                    authHeaderLength: authHeader.length,
+                    paymentData: paymentData
+                });
+                
+                showMessage('Processing direct payment...', 'info');
+                const response = await fetch(fullUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'Authorization': authHeader
+                    },
+                    body: JSON.stringify(paymentData)
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response headers:', [...response.headers.entries()]);
+                
+                const data = await response.json();
+                console.log('Response data:', data);
+                
+                if (!response.ok) {
+                    // Provide more context for authentication errors
+                    if (response.status === 401) {
+                        console.error('Authentication failed!');
+                        console.error('Response:', data);
+                        console.error('Make sure:');
+                        console.error('1. You are using a valid access token from /api/login');
+                        console.error('2. The token has not expired');
+                        console.error('3. You are NOT including "Bearer " prefix in the token field');
+                        throw new Error('Authentication failed: ' + (data.message || 'Invalid or expired token. Please login again.'));
+                    }
+                    throw new Error(data.message || `HTTP ${response.status}: Payment request failed`);
+                }
+
+                showResponse(data);
+                
+                // Check if we got a successful response with payment data
+                if (data.success && data.result && data.result.payment) {
+                    showMessage('Payment intent created! Now confirming payment...', 'info');
+                    await confirmPayment(data.result);
+                } else {
+                    throw new Error('Invalid response format from server');
+                }
+
+            } catch (error) {
+                showMessage('Error: ' + error.message, 'error');
+                console.error(error);
+            } finally {
+                setLoading(false);
+            }
+        });
+
+        async function confirmPayment(paymentResult) {
+            const clientSecret = paymentResult.payment?.client_secret;
+            
+            if (!clientSecret) {
+                console.error('Payment result:', paymentResult);
+                throw new Error('No client secret received from server');
+            }
+
+            // Get billing details from API response (obtained from database)
+            const billingEmail = paymentResult.billing_details?.email || '';
+            const billingName = paymentResult.billing_details?.name || '';
+
+            // Use database values or fall back to manual input if not available
+            const accountHolderName = billingName || document.getElementById('accountHolderName').value;
+            const accountHolderEmail = billingEmail || document.getElementById('accountHolderEmail').value;
+
+            let result;
+
+            switch (currentPaymentMethod) {
+                case 'card':
+                    showMessage('Confirming card payment...', 'info');
+                    result = await stripe.confirmCardPayment(clientSecret);
+                    break;
+
+                case 'sepa_debit':
+                    if (!accountHolderName) {
+                        throw new Error('Account holder name is required for SEPA payments');
+                    }
+                    if (!accountHolderEmail) {
+                        throw new Error('Email address is required for SEPA payments');
+                    }
+                    showMessage(`Confirming SEPA Direct Debit payment for ${accountHolderName} (${accountHolderEmail})...`, 'info');
+                    result = await stripe.confirmSepaDebitPayment(clientSecret, {
+                        payment_method: {
+                            sepa_debit: ibanElement,
+                            billing_details: {
+                                name: accountHolderName,
+                                email: accountHolderEmail
+                            }
+                        }
+                    });
+                    break;
+
+                case 'ideal':
+                    const returnUrl = document.getElementById('returnUrl').value;
+                    if (!returnUrl || returnUrl.startsWith('file://')) {
+                        throw new Error('iDEAL requires a valid HTTP/HTTPS return URL. Please configure it in the settings.');
+                    }
+                    showMessage('Confirming iDEAL payment...', 'info');
+                    result = await stripe.confirmIdealPayment(clientSecret, {
+                        payment_method: {
+                            ideal: idealBankElement,
+                        },
+                        return_url: returnUrl
+                    });
+                    break;
+            }
+
+            if (result.error) {
+                throw new Error(result.error.message);
+            }
+
+            if (result.paymentIntent) {
+                handlePaymentSuccess(result.paymentIntent, paymentResult.invoice);
+            } else {
+                showMessage('Payment initiated. For iDEAL, you would be redirected to your bank.', 'info');
+            }
+        }
+
+        function handlePaymentSuccess(paymentIntent, invoiceData) {
+            clearMessages();
+            showMessage(
+                `✅ Payment successful! Status: ${paymentIntent.status}`,
+                'success'
+            );
+            showMessage(
+                `💰 Invoice ${invoiceData.noi} - €${invoiceData.amount_w_tax} paid`,
+                'success'
+            );
+            
+            // Show plan type info if available
+            const planType = extractPlanTypeFromResponse();
+            if (planType) {
+                if (planType === 'B2B') {
+                    showMessage(
+                        '🔄 B2B Plan: Payment method saved for automatic future renewals',
+                        'info'
+                    );
+                } else {
+                    showMessage(
+                        '💳 B2C Plan: One-time payment completed. Future payments will require new authorization',
+                        'info'
+                    );
+                }
+            }
+            
+            console.log('Payment Intent:', paymentIntent);
+            console.log('Invoice Data:', invoiceData);
+        }
+
+        function extractPlanTypeFromResponse() {
+            // Try to extract plan type from the response if available
+            const responseData = document.getElementById('responseData').textContent;
+            try {
+                const data = JSON.parse(responseData);
+                // This would require the API to return plan type in the response
+                // For now, we'll just return null
+                return null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function showMessage(message, type) {
+            const messagesDiv = document.getElementById('messages');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            messagesDiv.appendChild(alert);
+            
+            // Auto-remove old messages
+            setTimeout(() => {
+                if (messagesDiv.children.length > 5) {
+                    messagesDiv.removeChild(messagesDiv.firstChild);
+                }
+            }, 100);
+        }
+
+        function clearMessages() {
+            document.getElementById('messages').innerHTML = '';
+        }
+
+        function showResponse(data) {
+            const responseSection = document.getElementById('responseSection');
+            const responseData = document.getElementById('responseData');
+            responseData.textContent = JSON.stringify(data, null, 2);
+            responseSection.classList.add('active');
+        }
+
+        function setLoading(loading) {
+            const btn = document.getElementById('submitBtn');
+            const btnText = document.getElementById('btnText');
+            const btnLoader = document.getElementById('btnLoader');
+            
+            btn.disabled = loading;
+            btnText.classList.toggle('hidden', loading);
+            btnLoader.classList.toggle('hidden', !loading);
+        }
+
+        // Handle iDEAL redirect return from bank
+        function handleIdealRedirectReturn() {
+            const params = new URLSearchParams(window.location.search);
+            const paymentIntentId = params.get('payment_intent');
+            const setupIntentId = params.get('setup_intent');
+            const redirectStatus = params.get('redirect_status');
+
+            if (paymentIntentId && redirectStatus) {
+                // This is an iDEAL redirect return
+                const stripeKey = document.getElementById('stripeKey').value;
+                if (!stripeKey) {
+                    showMessage('⚠️ Stripe key not configured. Please enter your publishable key.', 'warning');
+                    return;
+                }
+
+                if (!stripe) {
+                    initializeStripe(stripeKey);
+                }
+
+                showMessage(`🔄 iDEAL payment redirect detected. Status: ${redirectStatus}`, 'info');
+
+                if (stripe && paymentIntentId) {
+                    stripe.retrievePaymentIntent(paymentIntentId).then(function(result) {
+                        const paymentIntent = result.paymentIntent;
+                        if (paymentIntent) {
+                            if (paymentIntent.status === 'succeeded') {
+                                showMessage('✅ iDEAL payment successful!', 'success');
+                                const responseSection = document.getElementById('responseSection');
+                                const responseData = document.getElementById('responseData');
+                                responseData.textContent = JSON.stringify(paymentIntent, null, 2);
+                                responseSection.classList.add('active');
+                            } else if (paymentIntent.status === 'processing') {
+                                showMessage('⏳ Payment is processing. It may take a few moments to complete.', 'info');
+                            } else if (paymentIntent.status === 'requires_payment_method') {
+                                showMessage('❌ Payment failed. Please try again with a different payment method.', 'error');
+                            }
+                        }
+                    }).catch(function(error) {
+                        console.error('Error retrieving payment intent:', error);
+                        showMessage('⚠️ Could not retrieve payment status. Please check the response section.', 'warning');
+                    });
+                }
+
+                // Clean up URL to remove redirect params
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        }
+
+        // Auto-initialize with a placeholder message
+        showMessage('Enter your Stripe publishable key and authentication token to begin testing', 'info');
+        
+        // Add clear storage button functionality
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.textContent = '🗑️ Clear Saved Data';
+        clearBtn.style.cssText = 'margin-top: 10px; background: #dc3545; padding: 8px 16px; font-size: 12px;';
+        clearBtn.onclick = function() {
+            if (confirm('Clear all saved form data?')) {
+                localStorage.removeItem(STORAGE_KEY);
+                location.reload();
+            }
+        };
+        document.querySelector('.config-section').appendChild(clearBtn);
+    </script>
+</body>
+</html>

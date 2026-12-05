@@ -1,0 +1,278 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Exam;
+use App\Models\User;
+use App\Models\Category;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ExamTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        
+        // Create test category
+        $category = Category::factory()->create([
+            'name' => 'Driving Tests',
+            'type' => 'EXAM'
+        ]);
+        
+        // Create some test data
+        Exam::factory()->create([
+            'name' => 'Driving License Test',
+            'description' => 'Standard driving license theory exam',
+            'sequence' => 1,
+            'passed_count' => 10,
+            'category_id' => $category->id
+        ]);
+
+        Exam::factory()->create([
+            'name' => 'Advanced Driving Test',
+            'description' => 'Advanced driving skills exam',
+            'sequence' => 2,
+            'passed_count' => 5,
+            'category_id' => $category->id
+        ]);
+    }
+
+    /** @test */
+    public function it_can_list_exams_publicly()
+    {
+        $response = $this->getJson('/api/public/exams');
+
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'type',
+                'code_status',
+                'result' => [
+                    '*' => [
+                        'id',
+                        'name',
+                        'description',
+                        'image_url',
+                        'sequence',
+                        'passed_count',
+                        'category_id',
+                        'created_at',
+                        'updated_at'
+                    ]
+                ]
+            ]);
+    }
+
+    /** @test */
+    public function it_can_list_exams_with_pagination()
+    {
+        $response = $this->getJson('/api/public/exams?page=1&limit=1');
+
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'type',
+                'code_status',
+                'result',
+                'pagination' => [
+                    'page',
+                    'limit',
+                    'total',
+                    'totalPages',
+                    'hasMore'
+                ]
+            ]);
+    }
+
+    /** @test */
+    public function it_can_show_a_specific_exam_publicly()
+    {
+        $exam = Exam::first();
+
+        $response = $this->getJson("/api/public/exams/{$exam->id}");
+
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'type',
+                'code_status',
+                'result' => [
+                    'id',
+                    'name',
+                    'description',
+                    'image_url',
+                    'sequence',
+                    'passed_count',
+                    'category_id',
+                    'created_at',
+                    'updated_at'
+                ]
+            ])
+            ->assertJsonPath('result.id', $exam->id)
+            ->assertJsonPath('result.name', $exam->name);
+    }
+
+    /** @test */
+    public function it_requires_authentication_for_authenticated_endpoints()
+    {
+        $response = $this->getJson('/api/exams');
+        $response->assertStatus(401);
+
+        $response = $this->postJson('/api/exams', [
+            'name' => 'New Exam',
+            'description' => 'Test exam'
+        ]);
+        $response->assertStatus(401);
+    }
+
+    /** @test */
+    public function authenticated_user_can_list_exams()
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/exams');
+
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'type',
+                'code_status',
+                'result'
+            ]);
+    }
+
+    /** @test */
+    public function authenticated_user_can_create_exam()
+    {
+        $user = User::factory()->create();
+        $category = Category::factory()->create(['type' => 'EXAM']);
+
+        $examData = [
+            'name' => 'New Test Exam',
+            'description' => 'This is a test exam',
+            'sequence' => 10,
+            'passed_count' => 0,
+            'category_id' => $category->id
+        ];
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/exams', $examData);
+
+        $response->assertStatus(201)
+            ->assertJsonStructure([
+                'type',
+                'code_status',
+                'message',
+                'result' => [
+                    'id',
+                    'name',
+                    'description',
+                    'sequence',
+                    'passed_count',
+                    'category_id'
+                ]
+            ])
+            ->assertJsonPath('result.name', $examData['name'])
+            ->assertJsonPath('result.description', $examData['description'])
+            ->assertJsonPath('result.category_id', $examData['category_id']);
+
+        $this->assertDatabaseHas('exams', [
+            'name' => $examData['name'],
+            'description' => $examData['description'],
+            'sequence' => $examData['sequence'],
+            'passed_count' => $examData['passed_count'],
+            'category_id' => $examData['category_id']
+        ]);
+    }
+
+    /** @test */
+    public function authenticated_user_can_update_exam()
+    {
+        $user = User::factory()->create();
+        $category = Category::factory()->create(['type' => 'EXAM']);
+        $exam = Exam::first();
+
+        $updateData = [
+            'name' => 'Updated Exam Name',
+            'description' => 'Updated description',
+            'sequence' => 99,
+            'category_id' => $category->id
+        ];
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->putJson("/api/exams/{$exam->id}", $updateData);
+
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'type',
+                'code_status',
+                'message',
+                'result'
+            ]);
+
+        $this->assertDatabaseHas('exams', [
+            'id' => $exam->id,
+            'name' => $updateData['name'],
+            'description' => $updateData['description'],
+            'sequence' => $updateData['sequence'],
+            'category_id' => $updateData['category_id']
+        ]);
+    }
+
+    /** @test */
+    public function authenticated_user_can_delete_exam()
+    {
+        $user = User::factory()->create();
+        $exam = Exam::first();
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/exams/{$exam->id}");
+
+        $response->assertStatus(200)
+            ->assertJsonPath('message', 'Exam deleted successfully');
+
+        $this->assertSoftDeleted('exams', [
+            'id' => $exam->id
+        ]);
+    }
+
+    /** @test */
+    public function it_can_filter_exams_by_category()
+    {
+        $category1 = Category::factory()->create(['name' => 'Theory Tests', 'type' => 'EXAM']);
+        $category2 = Category::factory()->create(['name' => 'Practical Tests', 'type' => 'EXAM']);
+
+        Exam::factory()->create(['name' => 'Theory Exam', 'category_id' => $category1->id]);
+        Exam::factory()->create(['name' => 'Practical Exam', 'category_id' => $category2->id]);
+
+        $response = $this->getJson("/api/public/exams?category_id={$category1->id}");
+
+        $response->assertStatus(200);
+        $data = $response->json('result');
+        
+        $this->assertCount(1, $data);
+        $this->assertEquals('Theory Exam', $data[0]['name']);
+        $this->assertEquals($category1->id, $data[0]['category_id']);
+    }
+
+    /** @test */
+    public function it_validates_exam_creation_data()
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/exams', []);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['name']);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/exams', [
+                'name' => '',
+                'description' => 'Test description'
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['name']);
+    }
+}

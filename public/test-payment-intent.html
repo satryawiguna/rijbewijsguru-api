@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Intent Subscription Test</title>
+    <script src="https://js.stripe.com/v3/"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .stripe-element {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            background: white;
+            transition: border-color 0.3s;
+        }
+
+        .stripe-element.StripeElement--focus {
+            border-color: #667eea;
+        }
+
+        .stripe-element.StripeElement--invalid {
+            border-color: #dc3545;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .payment-methods {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .payment-method-btn {
+            padding: 12px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .payment-method-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+
+        .payment-section {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .payment-section.active {
+            display: block;
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .alert-error {
+            background: #fee;
+            color: #c33;
+            border: 1px solid #fcc;
+        }
+
+        .alert-success {
+            background: #efe;
+            color: #3c3;
+            border: 1px solid #cfc;
+        }
+
+        .alert-info {
+            background: #e3f2fd;
+            color: #1976d2;
+            border: 1px solid #90caf9;
+        }
+
+        .response-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 6px;
+            display: none;
+        }
+
+        .response-section.active {
+            display: block;
+        }
+
+        .response-section h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .response-section pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .config-section {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .config-section h3 {
+            color: #856404;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .test-cards {
+            font-size: 12px;
+            color: #666;
+            margin-top: 10px;
+        }
+
+        .test-cards strong {
+            color: #333;
+        }
+
+        .loader {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .plan-type-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .plan-type-btn {
+            padding: 10px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .plan-type-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧪 Payment Intent Test</h1>
+            <p>Test the new direct payment subscription flow</p>
+        </div>
+
+        <div class="content">
+            <!-- Configuration Section -->
+            <div class="config-section">
+                <h3>⚙️ Configuration</h3>
+                <div class="form-group">
+                    <label for="apiUrl">API URL</label>
+                    <input type="text" id="apiUrl" value="http://localhost:8000/api/client/subscribe">
+                </div>
+                <div class="form-group">
+                    <label for="stripeKey">Stripe Publishable Key</label>
+                    <input type="text" id="stripeKey" placeholder="pk_test_...">
+                </div>
+            </div>
+
+            <!-- Messages -->
+            <div id="messages"></div>
+
+            <!-- Plan Type Selection -->
+            <div class="form-group">
+                <label>Plan Type</label>
+                <div class="plan-type-toggle">
+                    <button type="button" class="plan-type-btn active" data-type="B2C">B2C (Student)</button>
+                    <button type="button" class="plan-type-btn" data-type="B2B">B2B (Partner)</button>
+                </div>
+            </div>
+
+            <!-- Form -->
+            <form id="subscriptionForm">
+                <div class="form-group">
+                    <label for="planId">Plan ID</label>
+                    <input type="text" id="planId" required placeholder="Enter plan UUID">
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" required placeholder="user@example.com">
+                </div>
+
+                <!-- B2C Fields -->
+                <div id="b2cFields">
+                    <div class="form-group">
+                        <label for="firstName">First Name</label>
+                        <input type="text" id="firstName" required placeholder="John">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="lastName">Last Name</label>
+                        <input type="text" id="lastName" required placeholder="Doe">
+                    </div>
+                </div>
+
+                <!-- B2B Fields -->
+                <div id="b2bFields" class="hidden">
+                    <div class="form-group">
+                        <label for="partnerName">Partner Name</label>
+                        <input type="text" id="partnerName" placeholder="Company BV">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="kvk">KVK Number</label>
+                        <input type="text" id="kvk" placeholder="12345678">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" placeholder="Min. 8 characters">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="passwordConfirm">Confirm Password</label>
+                        <input type="password" id="passwordConfirm" placeholder="Repeat password">
+                    </div>
+                </div>
+
+                <!-- Payment Method Selection -->
+                <div class="form-group">
+                    <label>Payment Method</label>
+                    <div class="payment-methods">
+                        <button type="button" class="payment-method-btn active" data-method="card">💳 Card</button>
+                        <button type="button" class="payment-method-btn" data-method="sepa_debit">🏦 SEPA</button>
+                        <button type="button" class="payment-method-btn" data-method="ideal">🇳🇱 iDEAL</button>
+                    </div>
+                </div>
+
+                <!-- Card Payment Section -->
+                <div id="cardSection" class="payment-section active">
+                    <div class="form-group">
+                        <label>Card Details</label>
+                        <div id="card-element" class="stripe-element"></div>
+                        <div class="test-cards">
+                            <strong>Test Cards:</strong><br>
+                            Success: 4242 4242 4242 4242<br>
+                            3D Secure: 4000 0025 0000 3155<br>
+                            Decline: 4000 0000 0000 9995
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEPA Payment Section -->
+                <div id="sepaSection" class="payment-section">
+                    <div class="form-group">
+                        <label for="accountHolderName">Account Holder Name</label>
+                        <input type="text" id="accountHolderName" placeholder="Full name on account">
+                    </div>
+                    <div class="form-group">
+                        <label>IBAN</label>
+                        <div id="iban-element" class="stripe-element"></div>
+                        <div class="test-cards">
+                            <strong>Test IBAN:</strong> DE89370400440532013000
+                        </div>
+                    </div>
+                </div>
+
+                <!-- iDEAL Payment Section -->
+                <div id="idealSection" class="payment-section">
+                    <div class="form-group">
+                        <label>Select Bank</label>
+                        <div id="ideal-bank-element" class="stripe-element"></div>
+                    </div>
+                </div>
+
+                <button type="submit" id="submitBtn">
+                    <span id="btnText">Subscribe Now</span>
+                    <span id="btnLoader" class="loader hidden"></span>
+                </button>
+            </form>
+
+            <!-- Response Section -->
+            <div id="responseSection" class="response-section">
+                <h3>API Response</h3>
+                <pre id="responseData"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let stripe;
+        let elements;
+        let cardElement;
+        let ibanElement;
+        let idealBankElement;
+        let currentPaymentMethod = 'card';
+        let currentPlanType = 'B2C';
+
+        // Local Storage Keys
+        const STORAGE_KEY = 'payment_intent_test_form';
+
+        // Load saved form data on page load
+        window.addEventListener('DOMContentLoaded', function() {
+            loadFormData();
+            setupAutoSave();
+        });
+
+        // Save form data to localStorage
+        function saveFormData() {
+            const formData = {
+                apiUrl: document.getElementById('apiUrl').value,
+                stripeKey: document.getElementById('stripeKey').value,
+                planId: document.getElementById('planId').value,
+                email: document.getElementById('email').value,
+                firstName: document.getElementById('firstName').value,
+                lastName: document.getElementById('lastName').value,
+                partnerName: document.getElementById('partnerName').value,
+                kvk: document.getElementById('kvk').value,
+                accountHolderName: document.getElementById('accountHolderName').value,
+                planType: currentPlanType,
+                paymentMethod: currentPaymentMethod
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
+        }
+
+        // Load form data from localStorage
+        function loadFormData() {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+            if (!savedData) return;
+
+            try {
+                const formData = JSON.parse(savedData);
+                
+                // Restore configuration
+                if (formData.apiUrl) document.getElementById('apiUrl').value = formData.apiUrl;
+                if (formData.stripeKey) {
+                    document.getElementById('stripeKey').value = formData.stripeKey;
+                    initializeStripe(formData.stripeKey);
+                }
+                
+                // Restore form fields
+                if (formData.planId) document.getElementById('planId').value = formData.planId;
+                if (formData.email) document.getElementById('email').value = formData.email;
+                if (formData.firstName) document.getElementById('firstName').value = formData.firstName;
+                if (formData.lastName) document.getElementById('lastName').value = formData.lastName;
+                if (formData.partnerName) document.getElementById('partnerName').value = formData.partnerName;
+                if (formData.kvk) document.getElementById('kvk').value = formData.kvk;
+                if (formData.accountHolderName) document.getElementById('accountHolderName').value = formData.accountHolderName;
+                
+                // Restore plan type
+                if (formData.planType) {
+                    currentPlanType = formData.planType;
+                    document.querySelectorAll('.plan-type-btn').forEach(btn => {
+                        if (btn.dataset.type === formData.planType) {
+                            btn.click();
+                        }
+                    });
+                }
+                
+                // Restore payment method
+                if (formData.paymentMethod) {
+                    currentPaymentMethod = formData.paymentMethod;
+                    document.querySelectorAll('.payment-method-btn').forEach(btn => {
+                        if (btn.dataset.method === formData.paymentMethod) {
+                            btn.click();
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading saved form data:', error);
+            }
+        }
+
+        // Setup auto-save on input changes
+        function setupAutoSave() {
+            const inputs = [
+                'apiUrl', 'stripeKey', 'planId', 'email', 
+                'firstName', 'lastName', 'partnerName', 'kvk', 
+                'accountHolderName'
+            ];
+            
+            inputs.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('input', saveFormData);
+                }
+            });
+        }
+
+        // Initialize Stripe
+        document.getElementById('stripeKey').addEventListener('change', function(e) {
+            const key = e.target.value;
+            if (key.startsWith('pk_')) {
+                initializeStripe(key);
+            }
+        });
+
+        function initializeStripe(publishableKey) {
+            try {
+                stripe = Stripe(publishableKey);
+                elements = stripe.elements();
+                
+                // Create Card Element
+                cardElement = elements.create('card', {
+                    style: {
+                        base: {
+                            fontSize: '16px',
+                            color: '#32325d',
+                            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                            '::placeholder': {
+                                color: '#aab7c4'
+                            }
+                        }
+                    }
+                });
+                cardElement.mount('#card-element');
+
+                // Create IBAN Element
+                ibanElement = elements.create('iban', {
+                    supportedCountries: ['SEPA'],
+                    style: {
+                        base: {
+                            fontSize: '16px',
+                            color: '#32325d',
+                            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                        }
+                    }
+                });
+                ibanElement.mount('#iban-element');
+
+                // Create iDEAL Bank Element
+                idealBankElement = elements.create('idealBank', {
+                    style: {
+                        base: {
+                            fontSize: '16px',
+                            color: '#32325d',
+                            padding: '10px 12px'
+                        }
+                    }
+                });
+                idealBankElement.mount('#ideal-bank-element');
+
+                showMessage('Stripe initialized successfully!', 'success');
+            } catch (error) {
+                showMessage('Error initializing Stripe: ' + error.message, 'error');
+            }
+        }
+
+        // Plan Type Toggle
+        document.querySelectorAll('.plan-type-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.plan-type-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentPlanType = this.dataset.type;
+                saveFormData(); // Save on change
+                
+                if (currentPlanType === 'B2C') {
+                    document.getElementById('b2cFields').classList.remove('hidden');
+                    document.getElementById('b2bFields').classList.add('hidden');
+                    document.getElementById('firstName').required = true;
+                    document.getElementById('lastName').required = true;
+                    document.getElementById('partnerName').required = false;
+                    document.getElementById('kvk').required = false;
+                    document.getElementById('password').required = false;
+                    document.getElementById('passwordConfirm').required = false;
+                } else {
+                    document.getElementById('b2cFields').classList.add('hidden');
+                    document.getElementById('b2bFields').classList.remove('hidden');
+                    document.getElementById('firstName').required = false;
+                    document.getElementById('lastName').required = false;
+                    document.getElementById('partnerName').required = true;
+                    document.getElementById('kvk').required = true;
+                    document.getElementById('password').required = true;
+                    document.getElementById('passwordConfirm').required = true;
+                }
+            });
+        });
+
+        // Payment Method Selection
+        document.querySelectorAll('.payment-method-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.payment-method-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentPaymentMethod = this.dataset.method;
+                saveFormData(); // Save on change
+
+                // Hide all sections
+                document.querySelectorAll('.payment-section').forEach(section => {
+                    section.classList.remove('active');
+                });
+
+                // Show selected section
+                if (currentPaymentMethod === 'card') {
+                    document.getElementById('cardSection').classList.add('active');
+                } else if (currentPaymentMethod === 'sepa_debit') {
+                    document.getElementById('sepaSection').classList.add('active');
+                } else if (currentPaymentMethod === 'ideal') {
+                    document.getElementById('idealSection').classList.add('active');
+                }
+            });
+        });
+
+        // Form Submission
+        document.getElementById('subscriptionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            if (!stripe) {
+                showMessage('Please enter your Stripe publishable key first!', 'error');
+                return;
+            }
+
+            setLoading(true);
+            clearMessages();
+
+            try {
+                // Step 1: Prepare subscription data
+                const subscriptionData = {
+                    plan_id: document.getElementById('planId').value,
+                    email: document.getElementById('email').value,
+                    payment_method: currentPaymentMethod
+                };
+
+                if (currentPlanType === 'B2C') {
+                    subscriptionData.first_name = document.getElementById('firstName').value;
+                    subscriptionData.last_name = document.getElementById('lastName').value;
+                } else {
+                    subscriptionData.partner_name = document.getElementById('partnerName').value;
+                    subscriptionData.kvk = document.getElementById('kvk').value;
+                    subscriptionData.password = document.getElementById('password').value;
+                    subscriptionData.password_confirmation = document.getElementById('passwordConfirm').value;
+                }
+
+                // Step 2: Create payment method for card
+                if (currentPaymentMethod === 'card') {
+                    const { paymentMethod, error } = await stripe.createPaymentMethod({
+                        type: 'card',
+                        card: cardElement,
+                        billing_details: {
+                            email: subscriptionData.email,
+                            name: currentPlanType === 'B2C' 
+                                ? `${subscriptionData.first_name} ${subscriptionData.last_name}`
+                                : subscriptionData.partner_name
+                        }
+                    });
+
+                    if (error) {
+                        throw new Error(error.message);
+                    }
+
+                    subscriptionData.payment_method_id = paymentMethod.id;
+                }
+
+                // Step 3: Call subscription API
+                showMessage('Creating subscription...', 'info');
+                const response = await fetch(document.getElementById('apiUrl').value, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(subscriptionData)
+                });
+
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.message || 'Subscription request failed');
+                }
+
+                showResponse(data);
+                showMessage('Subscription created! Now confirming payment...', 'info');
+
+                // Step 4: Confirm payment based on method
+                // Handle wrapped response (data.result) or direct response
+                const subscriptionResult = data.result || data;
+                await confirmPayment(subscriptionResult);
+
+            } catch (error) {
+                showMessage('Error: ' + error.message, 'error');
+                console.error(error);
+            } finally {
+                setLoading(false);
+            }
+        });
+
+        async function confirmPayment(subscriptionData) {
+            const clientSecret = subscriptionData.payment?.client_secret;
+            
+            if (!clientSecret) {
+                console.error('Subscription data:', subscriptionData);
+                throw new Error('No client secret received from server');
+            }
+
+            // Get billing details from API response (obtained from database)
+            // Fall back to form input if not available
+            const billingEmail = subscriptionData.billing_details?.email || document.getElementById('email').value;
+            const billingName = subscriptionData.billing_details?.name || 
+                (currentPlanType === 'B2C' 
+                    ? `${document.getElementById('firstName').value} ${document.getElementById('lastName').value}`
+                    : document.getElementById('partnerName').value);
+
+            const billingDetails = {
+                email: billingEmail,
+                name: billingName
+            };
+
+            let result;
+
+            switch (currentPaymentMethod) {
+                case 'card':
+                    result = await stripe.confirmCardPayment(clientSecret);
+                    break;
+
+                case 'sepa_debit':
+                    result = await stripe.confirmSepaDebitPayment(clientSecret, {
+                        payment_method: {
+                            sepa_debit: ibanElement,
+                            billing_details: {
+                                ...billingDetails,
+                                name: document.getElementById('accountHolderName').value || billingDetails.name
+                            }
+                        }
+                    });
+                    break;
+
+                case 'ideal':
+                    result = await stripe.confirmIdealPayment(clientSecret, {
+                        payment_method: {
+                            ideal: idealBankElement,
+                            billing_details: billingDetails
+                        },
+                        return_url: window.location.href
+                    });
+                    break;
+            }
+
+            if (result.error) {
+                throw new Error(result.error.message);
+            }
+
+            if (result.paymentIntent) {
+                handlePaymentSuccess(result.paymentIntent);
+            } else {
+                showMessage('Payment initiated. For iDEAL, you would be redirected to your bank.', 'info');
+            }
+        }
+
+        function handlePaymentSuccess(paymentIntent) {
+            showMessage(
+                `✅ Payment successful! Status: ${paymentIntent.status}`,
+                'success'
+            );
+            console.log('Payment Intent:', paymentIntent);
+        }
+
+        function showMessage(message, type) {
+            const messagesDiv = document.getElementById('messages');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            messagesDiv.appendChild(alert);
+        }
+
+        function clearMessages() {
+            document.getElementById('messages').innerHTML = '';
+        }
+
+        function showResponse(data) {
+            const responseSection = document.getElementById('responseSection');
+            const responseData = document.getElementById('responseData');
+            responseData.textContent = JSON.stringify(data, null, 2);
+            responseSection.classList.add('active');
+        }
+
+        function setLoading(loading) {
+            const btn = document.getElementById('submitBtn');
+            const btnText = document.getElementById('btnText');
+            const btnLoader = document.getElementById('btnLoader');
+            
+            btn.disabled = loading;
+            btnText.classList.toggle('hidden', loading);
+            btnLoader.classList.toggle('hidden', !loading);
+        }
+
+        // Auto-initialize with a placeholder message
+        showMessage('Enter your Stripe publishable key to begin testing', 'info');
+        
+        // Add clear storage button functionality
+        const clearBtn = document.createElement('button');
+        clearBtn.textContent = '🗑️ Clear Saved Data';
+        clearBtn.style.cssText = 'margin-top: 10px; background: #dc3545; padding: 8px 16px; font-size: 12px;';
+        clearBtn.onclick = function() {
+            if (confirm('Clear all saved form data?')) {
+                localStorage.removeItem(STORAGE_KEY);
+                location.reload();
+            }
+        };
+        document.querySelector('.config-section').appendChild(clearBtn);
+    </script>
+</body>
+</html>

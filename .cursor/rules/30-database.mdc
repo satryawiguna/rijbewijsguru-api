@@ -1,0 +1,27 @@
+---
+description: Safe database schema and migration rules.
+globs: database/**/*.php
+alwaysApply: false
+---
+
+# Database Rules
+
+- Never edit a migration that has run in production; add a new migration.
+- Every migration must have a safe `down()`.
+- New columns on large tables must be nullable or have a default.
+- Backfill data in a separate, idempotent migration or command.
+- Add indexes for known filters, joins, and sort columns.
+- Respect soft deletes in unique constraints and queries.
+- Use UUIDs for client-facing/distributed entities; integers for internal reference tables.
+- Do not use MySQL enum for volatile values without discussion.
+- Preserve translations when deleting translatable entities.
+- Test `migrate:fresh` and `migrate:rollback`.
+- No data-dropping change without explicit approval and backup.
+
+## Checklist
+
+- Expand/backfill/contract plan?
+- Index/FK correct?
+- Rollback safe?
+- Factories/models updated?
+- ERD/Notion updated?

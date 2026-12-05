@@ -1,0 +1,68 @@
+---
+description: Core project rules for the RijbewijsGuru Laravel API. Always apply.
+alwaysApply: true
+---
+
+# RijbewijsGuru API — Core Rules
+
+## Project
+
+- Repository: https://github.com/satryawiguna/rijbewijsguru-api (public, `main`).
+- Cursor models in use: Claude, GPT, DeepSeek.
+- Laravel 12 API-only backend, PHP 8.2+, MySQL, Redis/Horizon in production.
+- Domain: driving-theory exams, subscriptions, partners, badges, dashboards, TTS.
+- Architecture: Controller -> FormRequest -> Service (contract) -> Repository (contract) -> Model.
+
+## Source of truth
+
+1. Code, tests, migrations.
+2. `api.json` (OpenAPI).
+3. Notion workspace.
+4. Conversation/prompt.
+
+If they conflict, stop and report the conflict.
+
+## Commands
+
+- Tests: `php artisan test`
+- Focused test: `php artisan test --filter=<Name>`
+- Format check: `./vendor/bin/pint --test`
+- Format fix: `./vendor/bin/pint`
+- Audit: `composer audit`
+- Routes: `php artisan route:list --path=api`
+- OpenAPI: `php artisan scramble:export`
+- Migrate test DB: `php artisan migrate:fresh --env=testing`
+
+## Non-negotiables
+
+- Do not edit `vendor/`, `node_modules/`, `storage/`, or generated files.
+- Do not commit secrets, tokens, or `.env` values.
+- Do not weaken validation, authorization, or tests to make them pass.
+- Do not change API behavior without updating `api.json` and tests.
+- Do not use production data or call real Stripe/TTS APIs in tests.
+- Keep controllers thin; business logic belongs in services.
+- Use FormRequest for new request validation.
+- Use the response envelope: `type`, `code_status`, `result`/`message`.
+
+## Before coding
+
+- Read `AGENTS.md`, relevant rules, the task contract, and related files.
+- Identify existing patterns and tests.
+- If the task is ambiguous or lacks acceptance criteria, stop and ask.
+
+## Definition of Done
+
+- Acceptance criteria met.
+- Tests pass; new behavior covered.
+- Pint clean.
+- Static analysis clean when configured.
+- `api.json` updated if contract changed.
+- Docs/ADR updated if behavior/decision changed.
+- PR includes evidence, risks, and rollback.
+
+## Stop conditions
+
+- Conflicting requirements.
+- Missing credentials/data needed to verify.
+- Security-sensitive change without a clear policy.
+- Migration that can lose data without approval.

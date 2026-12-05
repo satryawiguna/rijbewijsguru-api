@@ -1,0 +1,100 @@
+
+{{-- 
+  ⚠️ NOTICE: This file is a reference template only.
+  
+  For actual email implementation, use the Blade layout system:
+  - Master Layout: resources/views/emails/layout.blade.php
+  - Example Usage: See reset-password.blade.php, send-pin.blade.php, etc.
+  
+  This HTML template serves as a visual reference and design guide.
+  DO NOT use this file directly for new emails.
+--}}
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Welkom bij Rijbewijs Guru - Design Reference</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Unbounded:wght@600&display=swap');
+@media only screen and (max-width:600px){
+  .container{width:100%!important;padding:20px!important;}
+  .button{width:100%!important;}
+}
+</style>
+</head>
+<body style="margin:0;padding:0;background-color:#f7f8fa;font-family:'Inter',Arial,sans-serif;">
+
+  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+    <tr>
+      <td align="center" style="padding:40px 0;background-color:#f7f8fa;">
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="600" class="container" style="max-width:600px;background-color:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.05);">
+          
+          <!-- Header -->
+          <tr>
+            <td align="center" style="background:linear-gradient(90deg,#21AFE3,#06C459);padding:24px;">
+              <img src="https://rijbewijsguru.nl/wp-content/uploads/2025/09/11-2.svg" alt="Rijbewijs Guru" width="140" style="display:block;">
+            </td>
+          </tr>
+
+          <!-- Hero section -->
+          <tr>
+            <td style="padding:40px 30px 20px 30px;text-align:center;">
+              <h1 style="font-family:'Unbounded',Arial,sans-serif;font-size:26px;color:#21AFE3;margin:0 0 16px;">Welkom bij Rijbewijs Guru 🚗💨</h1>
+              <p style="font-size:16px;color:#333333;line-height:1.7;margin:0;padding-top: 16px;">
+                Hallo <strong>Thijs</strong>,<br><br>
+                Je bestelling <strong>7 dagen</strong> is gelukt! Je kunt nu inloggen om examens te oefenen ter voorbereiding op je CBR theorie-examen.
+                <br><br>
+                <strong>Inlogcode: ABC123</strong>
+                <br><br>
+                Met deze persoonlijke inlogcode heb je tot 01-01-2025 toegang tot je dashboard waar je examens kunt oefenen, en met onze unieke AI gecoacht wordt.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Call-to-action -->
+          <tr>
+            <td align="center" style="padding:30px;">
+              <a href="https://rijbewijsguru.nl/login?code=123123"
+                class="button"
+                style="background-color:#21AFE3;color:#ffffff;text-decoration:none;padding:14px 28px;border-radius:8px;display:inline-block;font-weight:600;font-family:'Inter',sans-serif;">
+                Ga naar je dashboard
+              </a>
+            </td>
+          </tr>
+
+          <!-- Divider -->
+          <tr>
+            <td align="center" style="padding:0 30px;">
+              <hr style="border:none;height:1px;background-color:#e5e7eb;margin:0;">
+            </td>
+          </tr>
+
+          <!-- Info block (optional - uncomment to use) -->
+          <tr>
+            <td style="padding:30px;">
+              <h2 style="font-family:'Unbounded',Arial,sans-serif;font-size:20px;color:#06C459;margin:0 0 12px;">Wat kun je nu doen?</h2>
+              <ul style="padding-left:18px;margin:0;color:#333333;font-size:15px;line-height:1.6;">
+                <li>Nieuwe studenten uitnodigen via je dashboard.</li>
+                <li>Examens volgen en scores bekijken.</li>
+                <li>Je logo toevoegen zodat studenten jouw rijschool herkennen.</li>
+              </ul>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#f7f8fa;text-align:center;padding:20px;font-size:12px;color:#777777;">
+              © 2025 Rijbewijs Guru - Alle rechten voorbehouden<br>
+              <a href="https://rijbewijsguru.nl" style="color:#21AFE3;text-decoration:none;">www.rijbewijsguru.nl</a>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+
+</body>
+</html>

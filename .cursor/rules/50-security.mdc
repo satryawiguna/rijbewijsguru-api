@@ -1,0 +1,25 @@
+---
+description: Security guardrails for auth, payments, PII, uploads, and admin features. Always apply.
+alwaysApply: true
+---
+
+# Security Rules
+
+- Never trust client-supplied `user_id`, role, price, or status.
+- Verify ownership/tenant isolation for every resource.
+- Use Policies or explicit authorization checks; test negative cases.
+- Never log passwords, tokens, 2FA codes, Stripe secrets, or full PII.
+- Validate and sanitize all input, including file type, MIME, and size.
+- Sign and verify webhooks; make handlers idempotent.
+- Rate-limit login, 2FA, reset, submit, PDF, and TTS endpoints.
+- Return generic errors to clients; keep details in logs with a correlation ID.
+- Do not add dependencies without a reason and an audit.
+- Do not bypass Cashier webhook verification.
+- Do not give agents production credentials or secrets.
+
+## Stop and escalate
+
+- Auth/permission changes.
+- Payment/refund/subscription state changes.
+- New PII collection or retention change.
+- Any Critical/High security finding.

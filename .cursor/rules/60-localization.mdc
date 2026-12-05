@@ -1,0 +1,21 @@
+---
+description: Localization rules for EN/NL user-facing content.
+globs: app/**/*.php, lang/**/*.php
+alwaysApply: false
+---
+
+# Localization Rules
+
+- Supported locales: `en`, `nl`.
+- User-facing strings must be translatable; do not hardcode copy in controllers.
+- Respect SetLocale priority: profile locale -> request locale -> Accept-Language.
+- Keep domain terms consistent: exam, question, answer, attempt, subscription, plan, partner, student.
+- Error messages must be localized; validation errors follow the request locale.
+- When adding a translatable field, update the model's `translatableFields()` and translations.
+- Test both locales for changed user-facing flows.
+
+## Checklist
+
+- EN and NL copy present?
+- No hardcoded user-facing string?
+- Locale fallback works?

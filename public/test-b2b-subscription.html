@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B2B Subscription iDEAL Test</title>
+    <script src="https://js.stripe.com/v3/"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f5f7fb; margin: 0; padding: 20px; }
+        .container { max-width: 760px; margin: 0 auto; background: #fff; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.08); overflow: hidden; }
+        .header { background: #0f766e; color: #fff; padding: 20px; }
+        .header h1 { margin: 0 0 6px; font-size: 22px; }
+        .content { padding: 20px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-group { margin-bottom: 12px; }
+        label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px; }
+        input, select, button { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #d6dbe6; font-size: 14px; }
+        button { border: none; background: #0f766e; color: #fff; font-weight: 700; cursor: pointer; }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .secondary { background: #374151; margin-top: 8px; }
+        .notice { padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 13px; }
+        .info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; }
+        .ok { background: #ecfdf5; border: 1px solid #86efac; color: #14532d; }
+        .err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+        pre { background: #0b1020; color: #d1d5db; padding: 12px; border-radius: 6px; overflow: auto; font-size: 12px; }
+        .hidden { display: none; }
+        .hint { font-size: 12px; color: #4b5563; margin: 6px 0 0; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>B2B Subscription (trial=0) — iDEAL flow</h1>
+        <div>Auto-detects intent type and uses the correct Stripe confirm method.</div>
+    </div>
+
+    <div class="content">
+        <div class="notice info">
+            Important: if backend returns a SetupIntent client secret, frontend must call <strong>stripe.confirmIdealSetup</strong>, not <strong>confirmIdealPayment</strong>.
+        </div>
+
+        <div id="message"></div>
+
+        <div class="grid">
+            <div class="form-group">
+                <label for="apiUrl">Subscribe API URL</label>
+                <input id="apiUrl" value="http://localhost:8000/api/client/subscribe" />
+            </div>
+            <div class="form-group">
+                <label for="stripeKey">Stripe Publishable Key</label>
+                <input id="stripeKey" placeholder="pk_test_..." />
+            </div>
+        </div>
+
+        <form id="subscribeForm">
+            <div class="grid">
+                <div class="form-group">
+                    <label for="planId">B2B Plan ID</label>
+                    <input id="planId" required />
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input id="email" type="email" required />
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="form-group">
+                    <label for="partnerName">Partner Name</label>
+                    <input id="partnerName" required />
+                </div>
+                <div class="form-group">
+                    <label for="kvk">KVK</label>
+                    <input id="kvk" required />
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input id="password" type="password" required minlength="8" />
+                </div>
+                <div class="form-group">
+                    <label for="passwordConfirmation">Password Confirmation</label>
+                    <input id="passwordConfirmation" type="password" required minlength="8" />
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="form-group">
+                    <label for="bank">iDEAL Bank</label>
+                    <select id="bank">
+                        <option value="ing">ING</option>
+                        <option value="rabobank">Rabobank</option>
+                        <option value="abn_amro">ABN AMRO</option>
+                        <option value="asn_bank">ASN Bank</option>
+                        <option value="bunq">bunq</option>
+                        <option value="handelsbanken">Handelsbanken</option>
+                        <option value="knab">Knab</option>
+                        <option value="moneyou">Moneyou</option>
+                        <option value="n26">N26</option>
+                        <option value="regiobank">RegioBank</option>
+                        <option value="revolut">Revolut</option>
+                        <option value="sns_bank">SNS Bank</option>
+                        <option value="triodos_bank">Triodos Bank</option>
+                        <option value="van_lanschot">Van Lanschot</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Payment Method</label>
+                    <input value="ideal" disabled />
+                    <div class="hint">This sample is intentionally fixed to iDEAL for B2B subscription testing.</div>
+                </div>
+            </div>
+
+            <button id="subscribeBtn" type="submit">1) Create B2B Subscription</button>
+        </form>
+
+        <button id="confirmBtn" class="secondary hidden" type="button">2) Confirm with Stripe</button>
+
+        <h3>Last API Response</h3>
+        <pre id="responseBox">(no response yet)</pre>
+    </div>
+</div>
+
+<script>
+    const state = {
+        stripe: null,
+        subscribeResponse: null,
+    };
+
+    const messageEl = document.getElementById('message');
+    const responseBox = document.getElementById('responseBox');
+    const subscribeBtn = document.getElementById('subscribeBtn');
+    const confirmBtn = document.getElementById('confirmBtn');
+
+    function setMessage(type, text) {
+        if (!text) {
+            messageEl.innerHTML = '';
+            return;
+        }
+        messageEl.innerHTML = `<div class="notice ${type}">${text}</div>`;
+    }
+
+    function getSecretType(secret) {
+        if (!secret || typeof secret !== 'string') return null;
+        if (secret.startsWith('pi_')) return 'payment_intent';
+        if (secret.startsWith('seti_')) return 'setup_intent';
+        return null;
+    }
+
+    function cleanRedirectParams() {
+        const url = new URL(window.location.href);
+        const keys = ['setup_intent', 'setup_intent_client_secret', 'payment_intent', 'payment_intent_client_secret', 'redirect_status'];
+        let changed = false;
+        keys.forEach((key) => {
+            if (url.searchParams.has(key)) {
+                url.searchParams.delete(key);
+                changed = true;
+            }
+        });
+        if (changed) {
+            window.history.replaceState({}, '', url.toString());
+        }
+    }
+
+    function getStripeInstance() {
+        const stripeKey = document.getElementById('stripeKey').value.trim();
+        if (!stripeKey) {
+            throw new Error('Stripe key is required.');
+        }
+        if (!state.stripe) {
+            state.stripe = Stripe(stripeKey);
+        }
+        return state.stripe;
+    }
+
+    async function processRedirectStatus() {
+        const url = new URL(window.location.href);
+        const setupSecret = url.searchParams.get('setup_intent_client_secret');
+        const paymentSecret = url.searchParams.get('payment_intent_client_secret');
+
+        if (!setupSecret && !paymentSecret) {
+            return;
+        }
+
+        try {
+            const stripe = getStripeInstance();
+
+            if (setupSecret) {
+                const { setupIntent, error } = await stripe.retrieveSetupIntent(setupSecret);
+                if (error) {
+                    setMessage('err', `Could not retrieve SetupIntent after redirect: ${error.message}`);
+                    return;
+                }
+
+                if (setupIntent?.status === 'succeeded') {
+                    setMessage('ok', 'SetupIntent already succeeded. Do not confirm again. Wait for backend webhook/invoice payment update.');
+                    confirmBtn.classList.add('hidden');
+                } else {
+                    setMessage('info', `SetupIntent status after redirect: ${setupIntent?.status || 'unknown'}`);
+                }
+            }
+
+            if (paymentSecret) {
+                const { paymentIntent, error } = await stripe.retrievePaymentIntent(paymentSecret);
+                if (error) {
+                    setMessage('err', `Could not retrieve PaymentIntent after redirect: ${error.message}`);
+                    return;
+                }
+
+                if (paymentIntent?.status === 'succeeded') {
+                    setMessage('ok', 'PaymentIntent already succeeded. Do not confirm again.');
+                    confirmBtn.classList.add('hidden');
+                } else {
+                    setMessage('info', `PaymentIntent status after redirect: ${paymentIntent?.status || 'unknown'}`);
+                }
+            }
+        } catch (e) {
+            setMessage('err', e.message || 'Failed to process Stripe redirect status.');
+        } finally {
+            cleanRedirectParams();
+        }
+    }
+
+    async function createSubscription(payload) {
+        const apiUrl = document.getElementById('apiUrl').value.trim();
+
+        const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+            const msg = data?.message || data?.error || 'Subscribe request failed';
+            throw new Error(msg);
+        }
+        return data;
+    }
+
+    async function confirmStripe() {
+        let stripe;
+        try {
+            stripe = getStripeInstance();
+        } catch (e) {
+            setMessage('err', e.message || 'Stripe key is required.');
+            return;
+        }
+
+        const result = state.subscribeResponse?.result;
+        const payment = result?.payment || {};
+        const clientSecret = payment.client_secret;
+
+        if (!clientSecret) {
+            setMessage('err', 'No client_secret in response. Cannot confirm Stripe flow.');
+            return;
+        }
+
+        const secretType = getSecretType(clientSecret);
+        if (!secretType) {
+            setMessage('err', 'Unknown client_secret format.');
+            return;
+        }
+
+        const bank = document.getElementById('bank').value;
+        const email = document.getElementById('email').value.trim();
+        const partnerName = document.getElementById('partnerName').value.trim();
+        const returnUrl = window.location.href;
+
+        setMessage('info', `Confirming ${secretType === 'setup_intent' ? 'SetupIntent' : 'PaymentIntent'} with iDEAL...`);
+        confirmBtn.disabled = true;
+
+        if (secretType === 'setup_intent') {
+            const { setupIntent, error: retrieveError } = await stripe.retrieveSetupIntent(clientSecret);
+
+            if (retrieveError) {
+                setMessage('err', `Could not retrieve SetupIntent: ${retrieveError.message}`);
+                confirmBtn.disabled = false;
+                return;
+            }
+
+            if (setupIntent?.status === 'succeeded') {
+                setMessage('ok', 'SetupIntent already succeeded. Do not confirm again. Wait for backend webhook/invoice payment update.');
+                confirmBtn.classList.add('hidden');
+                confirmBtn.disabled = false;
+                return;
+            }
+
+            const { error } = await stripe.confirmIdealSetup(clientSecret, {
+                payment_method: {
+                    ideal: { bank },
+                    billing_details: { name: partnerName, email }
+                },
+                return_url: returnUrl
+            });
+
+            if (error) {
+                setMessage('err', `Stripe setup confirmation failed: ${error.message}`);
+                confirmBtn.disabled = false;
+                return;
+            }
+
+            setMessage('ok', 'SetupIntent confirmed. Backend webhook should set default payment method and continue invoice payment flow.');
+            return;
+        }
+
+        const { paymentIntent, error: retrieveError } = await stripe.retrievePaymentIntent(clientSecret);
+
+        if (retrieveError) {
+            setMessage('err', `Could not retrieve PaymentIntent: ${retrieveError.message}`);
+            confirmBtn.disabled = false;
+            return;
+        }
+
+        if (paymentIntent?.status === 'succeeded') {
+            setMessage('ok', 'PaymentIntent already succeeded. Do not confirm again.');
+            confirmBtn.classList.add('hidden');
+            confirmBtn.disabled = false;
+            return;
+        }
+
+        const { error } = await stripe.confirmIdealPayment(clientSecret, {
+            payment_method: {
+                ideal: { bank },
+                billing_details: { name: partnerName, email }
+            },
+            return_url: returnUrl
+        });
+
+        if (error) {
+            setMessage('err', `Stripe payment confirmation failed: ${error.message}`);
+            confirmBtn.disabled = false;
+            return;
+        }
+
+        setMessage('ok', 'PaymentIntent confirmed. Await webhook for final activation/payment status.');
+    }
+
+    document.getElementById('subscribeForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        setMessage('', '');
+        subscribeBtn.disabled = true;
+
+        const payload = {
+            plan_id: document.getElementById('planId').value.trim(),
+            email: document.getElementById('email').value.trim(),
+            partner_name: document.getElementById('partnerName').value.trim(),
+            kvk: document.getElementById('kvk').value.trim(),
+            password: document.getElementById('password').value,
+            password_confirmation: document.getElementById('passwordConfirmation').value,
+            payment_method: 'ideal'
+        };
+
+        try {
+            const data = await createSubscription(payload);
+            state.subscribeResponse = data;
+            responseBox.textContent = JSON.stringify(data, null, 2);
+
+            const clientSecret = data?.result?.payment?.client_secret;
+            const secretType = getSecretType(clientSecret);
+
+            if (!clientSecret) {
+                setMessage('err', 'Subscription created but client_secret is missing. Check backend logs and response mapping.');
+                confirmBtn.classList.add('hidden');
+            } else {
+                setMessage('ok', `Subscription created. Received ${secretType === 'setup_intent' ? 'SetupIntent' : 'PaymentIntent'} client_secret.`);
+                confirmBtn.classList.remove('hidden');
+            }
+        } catch (err) {
+            setMessage('err', err.message || 'Unexpected error while subscribing.');
+            responseBox.textContent = '(request failed)';
+            confirmBtn.classList.add('hidden');
+        } finally {
+            subscribeBtn.disabled = false;
+        }
+    });
+
+    confirmBtn.addEventListener('click', confirmStripe);
+
+    processRedirectStatus();
+</script>
+</body>
+</html>
